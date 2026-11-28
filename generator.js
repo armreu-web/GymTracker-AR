@@ -64,6 +64,12 @@ const CAT={};
   C('rdl','Rumänisches Kreuzheben KH','weight','DUMBBELL_ROMANIAN_DEADLIFTS',{pats:['hinge','ham'],eq:['dumbbell'],lws:'mid',w0:10,how:'Knie leicht gebeugt, Hüfte nach hinten schieben, Hanteln an den Beinen entlang bis knapp unters Knie. Rücken bleibt gerade, leicht anfangen.'}),
   C('slrdl','Kreuzheben einbeinig KH','weight','SINGLE_LEG_ROMANIAN_DEADLIFTS',{pats:['balance','ham'],eq:['dumbbell'],lws:'mid',w0:6,reps:8,side:true,how:'Auf einem Bein, das andere geht gestreckt nach hinten, Oberkörper kippt wie eine Wippe. Wenig Gewicht, Balance ist das Ziel.'}),
 
+  // ---- Abs-Workout (BWS Beginner Abs, Armin 28.11.): mind. eine davon in jedem Workout ----
+  C('cablecr','Kabel-Crunch kniend','weight','CABLE_CRUNCH',{pats:['abs','flex'],eq:['cable'],lws:'mid',step:1,w0:15,reps:12,rest:60,abs:true,how:'Unter dem oberen Kabelzug knien, Seil neben dem Gesicht. Mit dem Bauch einrollen, Kinn Richtung Knie, 1 s halten, langsam zurück. Rücken nur leicht runden, nicht aus der Hüfte ziehen.'}),
+  C('legraise','Beinheben liegend','bodyweight','LEG_RAISE_GENERIC',{pats:['abs','flex'],lws:'mid',reps:10,rest:60,abs:true,how:'Rückenlage, Beine gestreckt, unteren Rücken aktiv auf den Boden drücken. Beine bis 90° heben, langsam senken, Füße berühren den Boden nicht. Hebt sich das Hohlkreuz: Knie leicht anwinkeln.'}),
+  C('hollow','Hollow Body Hold','time','',{pats:['abs','antiext'],secs:30,rest:60,abs:true,how:'Rückenlage, unteren Rücken flach in den Boden. Schultern und gestreckte Beine leicht anheben, Arme lang nach hinten, Körper bildet ein „C“. Halten, bis die Form nachlässt. Leichter: Arme nach vorne.'}),
+  C('thread','Seitstütz Thread the Needle','bodyweight','',{pats:['abs','lat'],reps:10,rest:60,side:true,abs:true,how:'Seitstütz auf dem Unterarm, Hüfte oben, freier Arm zur Decke. Arm unter dem Körper durchfädeln und Schultern/Hüfte Richtung Boden drehen, zurück. Hüfte bleibt oben, Rücken gerade.'}),
+
   // ---- Rumpf & Stabilität ----
   C('pallof','Pallof Press','weight','PALLOF_PRESS',{pats:['antirot','balance'],eq:['cable'],step:1,w0:5,reps:10,rest:45,side:true,how:'Seitlich zum Kabel auf Brusthöhe, Griff vor der Brust, Arme gerade nach vorne strecken und 2 s halten. Der Rumpf darf sich nicht wegdrehen lassen.'}),
   C('plankh','Unterarmstütz','time','PLANK_HOLD',{pats:['antiext'],secs:40,rest:30,how:'Unterarme unter den Schultern, Körper eine Linie, Po und Bauch fest. Kein Hohlkreuz, lieber kürzer und sauber.'}),
@@ -101,7 +107,7 @@ const TPL={
   stabi:[['balance'],['hpull'],['single','knee'],['press_v','press_h'],['antirot']],
   ganz:[['hinge'],['press_h'],['knee','single'],['vpull','hpull'],['hpull','vpull','scap']],
 };
-const CORE=[['antiext','flex'],['lat','antirot']];
+const CORE=[['abs'],['antiext','flex','lat','antirot']]; // 1. Rumpf-Slot immer aus dem Abs-Workout
 const MAX_NEW=3;
 // Dehnen zum Abschluss: 3 Slots je Schwerpunkt
 const STRETCH={
@@ -113,12 +119,12 @@ const STRETCH={
 const isStretchSlot=pats=>pats.every(p=>/^st_/.test(p));
 const allSlots=focus=>(TPL[focus]||TPL.ganz).concat(CORE,STRETCH[focus]||STRETCH.ganz);
 // Bodenübungen auf der Matte (Armin, 28.11.): kommen gesammelt ans Ende, damit kein Pendeln Gerät ↔ Matte
-const FLOOR=new Set(['deadbug','plank','oblcr','hipraise','slhip','plankh','bdeadbug','sideleg','revcr','st_hipflex','st_glute','st_ham','st_quad','st_child']);
+const FLOOR=new Set(['legraise','hollow','thread','deadbug','plank','oblcr','hipraise','slhip','plankh','bdeadbug','sideleg','revcr','st_hipflex','st_glute','st_ham','st_quad','st_child']);
 const isFloor=id=>FLOOR.has(id);
 // Reihenfolge: Cardio, Geräte/Stehen, Matte (Kraft, dann Dehnen), zum Schluss Dehnen im Stehen
 function rank(it){ if(it.ex==='cardio') return 0; const st=CAT[it.ex]&&CAT[it.ex].stretch; return isFloor(it.ex)?(st?3:2):(st?4:1); }
 function order(items){ return items.map((it,i)=>({it,i})).sort((a,b)=>rank(a.it)-rank(b.it)||a.i-b.i).map(x=>x.it); }
-const V=4; // Version des gespeicherten Vorschlags: höher = alte Vorschläge werden neu erzeugt
+const V=5; // Version des gespeicherten Vorschlags: höher = alte Vorschläge werden neu erzeugt
 const DAY=86400000;
 
 const focusName=id=>(FOCI.find(f=>f.id===id)||{name:'Training'}).name;
@@ -181,10 +187,11 @@ function generate(S,focus,now){
   const pick=new Array(slots.length).fill(null);
   const choose=(si,onlyNew)=>{
     const c=candidates(S,slots[si],used);
-    const st=isStretchSlot(slots[si]);
+    const st=isStretchSlot(slots[si]), absSlot=slots[si].length===1&&slots[si][0]==='abs';
     const pool=c.filter(x=>!onlyNew||x.isNew).map(x=>{
       let w;
       if(st) return {e:x.e,w:1,isNew:false};                  // Dehnen zählt nicht als „neue Übung“
+      if(absSlot) return {e:x.e,w:x.isNew?1:2,isNew:x.isNew,free:true}; // Abs-Pflicht: zählt nicht gegen die 3 neuen
       if(x.isNew) w=fresh<MAX_NEW?1.2:0;                     // neue Übungen: willkommen, aber max. 3
       else{ w=3; const ago=(now-x.last)/DAY; if(ago<3) w=0.8; else if(ago<6) w=1.8; }  // Kürzliches darf ruhen
       return {e:x.e,w,isNew:x.isNew};
@@ -192,11 +199,11 @@ function generate(S,focus,now){
     // Ganzkörper = Kreuzheben-Tag: der Hinge-Slot nimmt Kreuzheben, solange es erlaubt ist
     const dl=focus==='ganz'&&slots[si].includes('hinge')&&pool.find(x=>x.e.id==='dl');
     const e=dl?dl.e:pickWeighted(pool); if(!e) return;
-    const isNew=pool.find(x=>x.e===e).isNew; if(isNew) fresh++;
+    const pe=pool.find(x=>x.e===e), isNew=pe.isNew; if(isNew&&!pe.free) fresh++;
     used.push(e.id); pick[si]=makeItem(S,e,isNew,si);
   };
   // 1. Slots, für die du noch keine passende Übung kennst, bekommen zuerst das Kontingent für neue
-  slots.forEach((pats,si)=>{ if(!isStretchSlot(pats)&&!candidates(S,pats,used).some(x=>!x.isNew)) choose(si,true); });
+  slots.forEach((pats,si)=>{ if(!isStretchSlot(pats)&&pats[0]!=='abs'&&!candidates(S,pats,used).some(x=>!x.isNew)) choose(si,true); });
   // 2. Rest normal füllen
   slots.forEach((pats,si)=>{ if(!pick[si]) choose(si,false); });
   pick.forEach(it=>{ if(it) items.push(it); });
