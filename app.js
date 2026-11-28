@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='gymtracker.v1';
-const VERSION='0.6.2';
+const VERSION='0.6.3';
 const GEN=window.GTGen;
 
 /* ---------------- state ---------------- */
@@ -641,7 +641,7 @@ document.addEventListener('click',ev=>{
     case 'gen-reroll': regen(); keepScroll=true; render(); toast('Neu gewürfelt'); break;
     case 'gen-swap': genSwap=+b.dataset.i; sheet='genswap'; render(); break;
     case 'gen-pick': { const g=S.gen, old=g.items[genSwap]; const e=GEN.info(S,b.dataset.id); const k=GEN.known(S);
-      g.items[genSwap]=GEN.makeItem(S,e,!k.has(e.id),old.slot); sheet=null; save(); keepScroll=true; render();
+      g.items[genSwap]=GEN.makeItem(S,e,!k.has(e.id),old.slot); g.items=GEN.order(g.items); sheet=null; save(); keepScroll=true; render();
       if(genNewCount(g)>GEN.MAX_NEW) toast('Jetzt '+genNewCount(g)+' neue Übungen drin, ambitioniert!'); break; }
     case 'gen-del': { S.gen.items.splice(genSwap,1); sheet=null; save(); keepScroll=true; render(); toast('Übung raus'); break; }
     case 'test-sound': unlockAudio(); setTimeout(()=>beep('demo'),50); break;
