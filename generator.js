@@ -112,7 +112,13 @@ const STRETCH={
 };
 const isStretchSlot=pats=>pats.every(p=>/^st_/.test(p));
 const allSlots=focus=>(TPL[focus]||TPL.ganz).concat(CORE,STRETCH[focus]||STRETCH.ganz);
-const V=3; // Version des gespeicherten Vorschlags: höher = alte Vorschläge werden neu erzeugt
+// Bodenübungen auf der Matte (Armin, 28.11.): kommen gesammelt ans Ende, damit kein Pendeln Gerät ↔ Matte
+const FLOOR=new Set(['deadbug','plank','oblcr','hipraise','slhip','plankh','bdeadbug','sideleg','revcr','st_hipflex','st_glute','st_ham','st_quad','st_child']);
+const isFloor=id=>FLOOR.has(id);
+// Reihenfolge: Cardio, Geräte/Stehen, Matte (Kraft, dann Dehnen), zum Schluss Dehnen im Stehen
+function rank(it){ if(it.ex==='cardio') return 0; const st=CAT[it.ex]&&CAT[it.ex].stretch; return isFloor(it.ex)?(st?3:2):(st?4:1); }
+function order(items){ return items.map((it,i)=>({it,i})).sort((a,b)=>rank(a.it)-rank(b.it)||a.i-b.i).map(x=>x.it); }
+const V=4; // Version des gespeicherten Vorschlags: höher = alte Vorschläge werden neu erzeugt
 const DAY=86400000;
 
 const focusName=id=>(FOCI.find(f=>f.id===id)||{name:'Training'}).name;
@@ -194,7 +200,7 @@ function generate(S,focus,now){
   // 2. Rest normal füllen
   slots.forEach((pats,si)=>{ if(!pick[si]) choose(si,false); });
   pick.forEach(it=>{ if(it) items.push(it); });
-  return {v:V,focus,created:now,items};
+  return {v:V,focus,created:now,items:order(items)};
 }
 function slotPats(focus,si){ return allSlots(focus)[si]||[]; }
 
@@ -206,5 +212,5 @@ function estimate(S,items){
   return Math.round(sec/60/5)*5;
 }
 
-return {V,STRETCH,CAT,FOCI,EQUIP,TPL,CORE,MAX_NEW,focusName,focusOf,lastByFocus,suggestFocus,weekCount,info,candidates,generate,slotPats,makeItem,estimate,targetWeight,known};
+return {V,STRETCH,order,isFloor,CAT,FOCI,EQUIP,TPL,CORE,MAX_NEW,focusName,focusOf,lastByFocus,suggestFocus,weekCount,info,candidates,generate,slotPats,makeItem,estimate,targetWeight,known};
 })();
