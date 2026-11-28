@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='gymtracker.v1';
-const VERSION='0.6.3';
+const VERSION='0.7.0';
 const GEN=window.GTGen;
 
 /* ---------------- state ---------------- */
@@ -17,6 +17,22 @@ if(!S||!S.exercises||!Array.isArray(S.plans)) S=window.GT_SEED();
 // Migration 0.5: Maschinen/Kabelzug in 1-kg-Schritten (Armin, 22.11.), nur wenn noch der alte Standard drin ist
 (function(){ if(S.mig05) return; const l=S.exercises.legpress, f=S.exercises.face;
   if(l&&l.step===2.5) l.step=1; if(f&&f.step===5) f.step=1; S.mig05=true; save(); })();
+// Migration 0.7: Pläne A/B mit den BWS-Vorlagen abgeglichen (Armin, 28.11.). Nur Werte ändern, die noch exakt den
+// Startdaten entsprechen (selbst Angepasstes bleibt), und je eine Abs-Übung in den Mattenblock vor den Seitstütz.
+(function(){ if(S.mig07) return;
+  const P=id=>S.plans.find(p=>p.id===id), I=(p,ex)=>p&&p.items.find(i=>i.ex===ex);
+  const fix=(i,from,to)=>{ if(i&&Object.keys(from).every(k=>(i[k]||0)===from[k])) Object.assign(i,to); };
+  const addAbs=(p,ex,sets,reps,secs)=>{ if(!p||p.items.some(i=>i.ex===ex)) return; adoptEx(ex); if(!S.exercises[ex]) return;
+    const k=p.items.findIndex(i=>i.ex==='plank'); const it={ex,sets,reps,secs};
+    if(k<0) p.items.push(it); else p.items.splice(k,0,it); };
+  const a=P('A'), b=P('B');
+  fix(I(a,'dl'),{sets:3,reps:10},{reps:8});
+  fix(I(a,'row'),{sets:3,reps:10},{sets:2});
+  fix(I(a,'negpu'),{sets:3,reps:6},{sets:2});
+  fix(I(a,'plank'),{sets:6,secs:40},{sets:4,secs:30});
+  addAbs(a,'hollow',3,0,30);
+  addAbs(b,'legraise',3,10,0);
+  S.mig07=true; save(); })();
 // Migration 0.4: die zwei „Unbekannt“-Übungen sind geklärt (Armin, 22.11.): in seinen eigenen Trainings und Plan B
 // war Unbekannt 1 = Rudern brustgestützt, Unbekannt 2 = Seitheben; in den Strava-Startdaten genau umgekehrt.
 (function(){
@@ -280,7 +296,7 @@ function vGen(){
   const g=ensureGen(), n=genNewCount(g);
   return `<header class="bar pad"><button class="btn icon" data-a="go" data-v="home" aria-label="Zurück">‹</button><div class="grow"><b>${esc(GEN.focusName(g.focus))}</b><span class="note">ca. ${GEN.estimate(S,g.items)} min · ${g.items.length-1} Übungen + Cardio</span></div><button class="btn sm" data-a="gen-reroll">🎲 Neu</button></header>
   <main class="scroll pad">
-    <p class="note">Tipp auf eine Übung, um sie zu tauschen.${n?` ${n} neue Übung${n>1?'en':''} drin (max. ${GEN.MAX_NEW}), die Gewichte dafür sind bewusst leicht.`:''}</p>
+    <p class="note">Tipp auf eine Übung, um sie zu tauschen.${n?` ${n} neue Übung${n>1?'en':''} drin (max. ${GEN.MAX_NEW} plus eine Abs-Übung), die Gewichte dafür sind bewusst leicht.`:''}</p>
     ${genList(g,true)}
     <div class="chips">${GEN.FOCI.map(f=>`<button class="chip${f.id===g.focus?' on':''}" data-a="gen-focus" data-v="${f.id}">${esc(f.name)}</button>`).join('')}</div>
     <p class="note">Gewicht: wie letztes Mal, +1 Schritt wenn du alle Ziel-Wdh. geschafft hast. Kreuzheben höchstens +2,5 kg und nie über deine Obergrenze.</p>
@@ -642,7 +658,7 @@ document.addEventListener('click',ev=>{
     case 'gen-swap': genSwap=+b.dataset.i; sheet='genswap'; render(); break;
     case 'gen-pick': { const g=S.gen, old=g.items[genSwap]; const e=GEN.info(S,b.dataset.id); const k=GEN.known(S);
       g.items[genSwap]=GEN.makeItem(S,e,!k.has(e.id),old.slot); g.items=GEN.order(g.items); sheet=null; save(); keepScroll=true; render();
-      if(genNewCount(g)>GEN.MAX_NEW) toast('Jetzt '+genNewCount(g)+' neue Übungen drin, ambitioniert!'); break; }
+      if(genNewCount(g)>GEN.MAX_NEW+1) toast('Jetzt '+genNewCount(g)+' neue Übungen drin, ambitioniert!'); break; }
     case 'gen-del': { S.gen.items.splice(genSwap,1); sheet=null; save(); keepScroll=true; render(); toast('Übung raus'); break; }
     case 'test-sound': unlockAudio(); setTimeout(()=>beep('demo'),50); break;
     case 'export': exportData(); break;

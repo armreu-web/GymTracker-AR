@@ -27,12 +27,14 @@ Einfacher Gym-Tracker fürs iPhone als Web-App (PWA). Handy liegt neben dem Ger�
 - Startscreen schlägt ein Training vor: der Schwerpunkt, der am längsten her ist (Rücken, Beine & Hüfte, Stabilität & Rumpf, Ganzkörper; feste Pläne zählen als Ganzkörper)
 - 7 Übungen à 3 Sätze plus 10 min Cardio, dann 2 Rumpfübungen und 3 Dehnübungen passend zum Schwerpunkt (je 2 × 30 s, gehen nur als Text nach Strava); Rücken- und Beintag haben je einen Drück-Slot
 - Bodenübungen auf der Matte (Deadbug, Seitstütz, Crunches, Hüftheben, Dehnen im Liegen/Knien) stehen gesammelt am Ende, Dehnen im Stehen ganz zum Schluss
+- Mindestens eine Abs-Übung aus dem BWS-Abs-Workout pro Workout (Kabel-Crunch, Beinheben, Hollow Body Hold, Seitstütz Thread the Needle); zählt nicht gegen das Limit für neue Übungen
 - Bis zu 3 neue Übungen pro Workout mit kurzer Anleitung, Startgewicht bewusst leicht
 - Annehmen, einzelne Übung tauschen oder weglassen, neu würfeln oder anderen Schwerpunkt wählen
 - Gewicht: wie letztes Mal, +1 Schritt wenn alle Ziel-Wdh. geschafft; Kreuzheben max. +2,5 kg und nie über die Obergrenze
 - Nie Übungen mit hoher Last auf dem unteren Rücken (Kreuzheben ist die bewusste Ausnahme)
 - Geräte lassen sich unter ⚙︎ ausschließen; dort lässt sich der Generator auch abschalten (dann wie bisher Plan-Rotation)
 - Regeln und Übungskatalog: `generator.js`
+- Pläne A/B (0.7.0) mit den BWS-Vorlagen abgeglichen: Kreuzheben 3 × 8, Rudern und Negativ-Klimmzüge je 2 Sätze, Seitstütz 4 × 30 s; A bekommt Hollow Body Hold, B Beinheben liegend (nur, wo die Werte noch den Startdaten entsprachen)
 
 ## Noch nicht drin
 Puls (siehe Spezifikation).
