@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='gymtracker.v1';
-const VERSION='0.7.1';
+const VERSION='0.7.2';
 const GEN=window.GTGen;
 
 /* ---------------- state ---------------- */
@@ -26,8 +26,6 @@ if(!S||!S.exercises||!Array.isArray(S.plans)) S=window.GT_SEED();
     const k=p.items.findIndex(i=>i.ex==='plank'); const it={ex,sets,reps,secs};
     if(k<0) p.items.push(it); else p.items.splice(k,0,it); };
   const a=P('A'), b=P('B');
-  fix(I(a,'row'),{sets:3,reps:10},{sets:2});
-  fix(I(a,'negpu'),{sets:3,reps:6},{sets:2});
   fix(I(a,'plank'),{sets:6,secs:40},{sets:4,secs:30});
   addAbs(a,'hollow',3,0,30);
   addAbs(b,'legraise',3,10,0);
@@ -35,6 +33,9 @@ if(!S||!S.exercises||!Array.isArray(S.plans)) S=window.GT_SEED();
 // Migration 0.7.1: Armin trainiert bewusst leichter mit 10–15 Wdh. und 1 min Pause (29.11.), Kreuzheben also zurück auf 3 × 10
 (function(){ if(S.mig071) return; const a=S.plans.find(p=>p.id==='A'), i=a&&a.items.find(x=>x.ex==='dl');
   if(S.mig07&&i&&i.sets===3&&i.reps===8) i.reps=10; S.mig071=true; save(); })();
+// Migration 0.7.2: Rudern und Negativ-Klimmzüge in Plan A doch wieder 3 Sätze (Armin, 29.11.)
+(function(){ if(S.mig072) return; const a=S.plans.find(p=>p.id==='A');
+  if(S.mig07&&a) a.items.forEach(i=>{ if((i.ex==='row'||i.ex==='negpu')&&i.sets===2) i.sets=3; }); S.mig072=true; save(); })();
 // Migration 0.4: die zwei „Unbekannt“-Übungen sind geklärt (Armin, 22.11.): in seinen eigenen Trainings und Plan B
 // war Unbekannt 1 = Rudern brustgestützt, Unbekannt 2 = Seitheben; in den Strava-Startdaten genau umgekehrt.
 (function(){
