@@ -62,7 +62,7 @@ const CAT={};
   C('slhip','Hüftheben einbeinig','bodyweight','SINGLE_LEG_HIP_RAISE',{pats:['hipext','balance'],reps:10,side:true,how:'Wie Hüftheben, aber ein Bein gestreckt in der Luft. Becken bleibt waagerecht.'}),
   C('scalf','Wadenheben sitzend','weight','SEATED_CALF_RAISE',{pats:['calf'],eq:['machine'],step:1,reps:15,rest:45,w0:20,how:'Polster auf die Knie, Fersen tief runter, dann ganz hoch auf die Zehen.'}),
   C('rdl','Rumänisches Kreuzheben KH','weight','DUMBBELL_ROMANIAN_DEADLIFTS',{pats:['hinge','ham'],eq:['dumbbell'],lws:'mid',w0:10,how:'Knie leicht gebeugt, Hüfte nach hinten schieben, Hanteln an den Beinen entlang bis knapp unters Knie. Rücken bleibt gerade, leicht anfangen.'}),
-  C('slrdl','Kreuzheben einbeinig KH','weight','SINGLE_LEG_ROMANIAN_DEADLIFTS',{pats:['balance','ham'],eq:['dumbbell'],lws:'mid',w0:6,reps:8,side:true,how:'Auf einem Bein, das andere geht gestreckt nach hinten, Oberkörper kippt wie eine Wippe. Wenig Gewicht, Balance ist das Ziel.'}),
+  C('slrdl','Kreuzheben einbeinig KH','weight','SINGLE_LEG_ROMANIAN_DEADLIFTS',{pats:['balance','ham'],eq:['dumbbell'],lws:'mid',w0:6,reps:10,side:true,how:'Auf einem Bein, das andere geht gestreckt nach hinten, Oberkörper kippt wie eine Wippe. Wenig Gewicht, Balance ist das Ziel.'}),
 
   // ---- Abs-Workout (BWS Beginner Abs, Armin 28.11.): mind. eine davon in jedem Workout ----
   C('cablecr','Kabel-Crunch kniend','weight','CABLE_CRUNCH',{pats:['abs','flex'],eq:['cable'],lws:'mid',step:1,w0:15,reps:12,rest:60,abs:true,how:'Unter dem oberen Kabelzug knien, Seil neben dem Gesicht. Mit dem Bauch einrollen, Kinn Richtung Knie, 1 s halten, langsam zurück. Rücken nur leicht runden, nicht aus der Hüfte ziehen.'}),

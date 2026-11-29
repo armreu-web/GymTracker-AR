@@ -31,10 +31,11 @@ Einfacher Gym-Tracker fürs iPhone als Web-App (PWA). Handy liegt neben dem Ger�
 - Bis zu 3 neue Übungen pro Workout mit kurzer Anleitung, Startgewicht bewusst leicht
 - Annehmen, einzelne Übung tauschen oder weglassen, neu würfeln oder anderen Schwerpunkt wählen
 - Gewicht: wie letztes Mal, +1 Schritt wenn alle Ziel-Wdh. geschafft; Kreuzheben max. +2,5 kg und nie über die Obergrenze
+- Wdh.-Bereich bewusst 10–15 bei etwas leichterem Gewicht und 1 min Pause (Armins Wahl, nicht die schwereren 6–8 der BWS-Vorlage); Ausnahme Negativ-Klimmzüge
 - Nie Übungen mit hoher Last auf dem unteren Rücken (Kreuzheben ist die bewusste Ausnahme)
 - Geräte lassen sich unter ⚙︎ ausschließen; dort lässt sich der Generator auch abschalten (dann wie bisher Plan-Rotation)
 - Regeln und Übungskatalog: `generator.js`
-- Pläne A/B (0.7.0) mit den BWS-Vorlagen abgeglichen: Kreuzheben 3 × 8, Rudern und Negativ-Klimmzüge je 2 Sätze, Seitstütz 4 × 30 s; A bekommt Hollow Body Hold, B Beinheben liegend (nur, wo die Werte noch den Startdaten entsprachen)
+- Pläne A/B (0.7.0) mit den BWS-Vorlagen abgeglichen: Rudern und Negativ-Klimmzüge je 2 Sätze, Seitstütz 4 × 30 s; A bekommt Hollow Body Hold, B Beinheben liegend (nur, wo die Werte noch den Startdaten entsprachen)
 
 ## Noch nicht drin
 Puls (siehe Spezifikation).
