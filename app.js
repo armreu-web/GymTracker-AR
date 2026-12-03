@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='gymtracker.v1';
-const VERSION='0.8.0';
+const VERSION='0.9.0';
 const GEN=window.GTGen;
 
 /* ---------------- state ---------------- */
@@ -50,6 +50,20 @@ if(!S||!S.exercises||!Array.isArray(S.plans)) S=window.GT_SEED();
   if(S.active) S.active.ex.forEach(e=>{ if(own[e.ex]) e.ex=own[e.ex]; });
   delete S.exercises.u1; delete S.exercises.u2; save();
 })();
+// Migration 0.9: Heimtraining nur mit Körpergewicht und Bändern (Armin, 03.12.), für Tage ohne Studio.
+// Eigener Plan „H“, läuft nicht in der Studio-Rotation mit und verschiebt den Generator-Schwerpunkt nicht.
+(function(){ if(S.mig09) return;
+  if(!S.plans.some(p=>p.home)){
+    const it=(ex,sets,reps,secs,ss)=>{ adoptEx(ex); const o={ex,sets,reps:reps||0,secs:secs||0}; if(ss) o.ss=ss; return o; };
+    S.plans.push({id:'H',name:'Zuhause · Körpergewicht & Band',home:true,focus:'home',archived:false,items:[
+      it('cardio',1,0,300),
+      it('h_row',3,15,0,1), it('h_push',3,12,0,1),
+      it('h_squat',3,15,0,2), it('h_pullap',3,15,0,2),
+      it('h_lunge',3,20,0,3), it('h_pallof',3,10,0,3),
+      it('hipraise',3,15), it('bdeadbug',3,16), it('plank',4,0,30),
+      it('st_hipflex',1,0,30), it('st_glute',1,0,30)]});
+  }
+  S.mig09=true; save(); })();
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){ toast('Speichern fehlgeschlagen'); } }
 try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
 
@@ -74,6 +88,7 @@ const curItem=()=>A()&&A().ex[A().cur];
 
 function setStr(e,s){
   if(s.s!=null) return mmss(s.s);
+  if(s.b!=null) return GEN.bandName(s.b)+' × '+s.r;
   if(EX(e).type==='bodyweight') return (s.w?'+'+fw(s.w)+' kg × ':'')+s.r;
   return fw(s.w)+' × '+s.r;
 }
@@ -91,15 +106,23 @@ function lastSets(exId,beforeStart){
 }
 function planLastUsed(pid){ let t=0; S.history.forEach(h=>{ if(h.plan===pid&&h.start>t) t=h.start; }); return t; }
 function activePlans(){ return S.plans.filter(p=>!p.archived); }
-function nextPlan(){ return activePlans().slice().sort((a,b)=>planLastUsed(a.id)-planLastUsed(b.id))[0]||null; }
+// Heimpläne laufen nicht in der Studio-Rotation mit
+function gymPlans(){ return activePlans().filter(p=>!p.home); }
+function homePlans(){ return activePlans().filter(p=>p.home); }
+function nextPlan(){ return gymPlans().slice().sort((a,b)=>planLastUsed(a.id)-planLastUsed(b.id))[0]||null; }
 function clampCap(e,w){ const c=EX(e).cap; return (c>0&&w>c)?c:w; }
 
 // Zielgewicht einer Plan-Übung: manuell gesetzt (it.weight) oder letzter Satz aus dem letzten Training
 function targetW(it,before){
-  const e=EX(it.ex); if(e.type==='time') return null;
+  const e=EX(it.ex); if(e.type==='time'||e.type==='band') return null;
   if(it.weight!=null&&it.weight!=='') return clampCap(it.ex,+it.weight);
   const l=lastSets(it.ex,before); const ws=l?l.sets.filter(s=>s.w!=null):[];
   return clampCap(it.ex, ws.length?ws[ws.length-1].w:(e.type==='bodyweight'?0:20));
+}
+// Band: Stärke vom letzten Mal (letzter Satz), sonst „Leicht“
+function targetBand(it,before){
+  const l=lastSets(it.ex,before); const bs=l?l.sets.filter(s=>s.b!=null):[];
+  return bs.length?bs[bs.length-1].b:2;
 }
 // Einarmig/einbeinig: Sätze gelten pro Seite, im Training wird verdoppelt (links, rechts, links, …)
 function isSide(id){ const o=S.exercises[id]; if(o&&o.side!=null) return !!o.side; return !!(GEN.CAT[id]&&GEN.CAT[id].side); }
@@ -108,6 +131,7 @@ function targetStr(it,before){
   const e=EX(it.ex);
   const sd=it.sides!=null?it.sides:isSide(it.ex), per=it.sides?Math.ceil(it.sets/2):it.sets, js=sd?' je Seite':'';
   if(e.type==='time') return per+' × '+mmss(it.secs||30)+js;
+  if(e.type==='band') return per+' × '+(it.reps||10)+js+' · Band '+GEN.bandName(targetBand(it,before));
   const w=targetW(it,before);
   return per+' × '+(it.reps||10)+js+(e.type==='bodyweight'?(w?' · +'+fw(w)+' kg':' · Eigengew.'):' · '+fw(w)+' kg');
 }
@@ -117,6 +141,7 @@ function suggest(it){
     if(it.secs) return {s:it.secs};
     const l=lastSets(it.ex); return {s:l?(l.sets[Math.min(idx,l.sets.length-1)].s||30):30};
   }
+  if(e.type==='band'){ const own=it.done.filter(x=>x.b!=null); return {b:own.length?own[own.length-1].b:targetBand(it,A()&&A().start),r:it.reps||10}; }
   let w, r=it.reps||0;
   const own=it.done.filter(x=>x.w!=null);
   w=own.length?own[own.length-1].w:targetW(it,A()&&A().start);
@@ -191,7 +216,7 @@ function startGen(){
   startWorkout({id:'gen:'+g.focus,name:GEN.focusName(g.focus),focus:g.focus,items:g.items});
 }
 function adoptEx(id){ if(S.exercises[id]||!GEN.CAT[id]) return; const c=GEN.CAT[id];
-  const e={id:c.id,name:c.name,type:c.type,strava:c.strava,step:c.step,rest:c.rest}; if(c.cap) e.cap=c.cap; if(c.note) e.note=c.note; if(c.stretch) e.stretch=true; if(c.side) e.side=true; S.exercises[c.id]=e; }
+  const e={id:c.id,name:c.name,type:c.type,strava:c.strava,step:c.step,rest:c.rest}; if(c.home) e.home=true; if(c.cap) e.cap=c.cap; if(c.note) e.note=c.note; if(c.stretch) e.stretch=true; if(c.side) e.side=true; S.exercises[c.id]=e; }
 function genNewCount(g){ return g.items.filter(i=>i.isNew).length; }
 
 function itemDone(it){ return it.skipped||it.done.length>=it.sets; }
@@ -203,7 +228,7 @@ function findNext(from){
 function nextText(i){
   const a=A(); if(i<0) return null; const it=a.ex[i]; const e=EX(it.ex);
   const d=draft(it);
-  return {name:e.name+(it.sides?' · '+sideOf(it.done.length):''), val: e.type==='time'?mmss(d.s):(e.type==='bodyweight'&&!d.w?d.r+' Wdh.':fw(d.w)+' kg × '+d.r), set:'Satz '+(it.done.length+1)+' von '+Math.max(it.sets,it.done.length+1)};
+  return {name:e.name+(it.sides?' · '+sideOf(it.done.length):''), val: e.type==='time'?mmss(d.s):e.type==='band'?GEN.bandName(d.b)+' × '+d.r:(e.type==='bodyweight'&&!d.w?d.r+' Wdh.':fw(d.w)+' kg × '+d.r), set:'Satz '+(it.done.length+1)+' von '+Math.max(it.sets,it.done.length+1)};
 }
 /* ---------------- Supersätze ---------------- */
 // Partner im Paar (gleiche ss-Nummer), -1 wenn keiner. A = der erste des Paars in der Liste.
@@ -226,7 +251,7 @@ function nextAfter(cur,dn){
 function logSet(value){
   const a=A(), it=curItem(); if(!it) return;
   const e=EX(it.ex);
-  const rec=e.type==='time'?{s:value!=null?value:draft(it).s,t:Date.now()}:{w:draft(it).w,r:draft(it).r,t:Date.now()};
+  const rec=e.type==='time'?{s:value!=null?value:draft(it).s,t:Date.now()}:e.type==='band'?{b:draft(it).b,r:draft(it).r,t:Date.now()}:{w:draft(it).w,r:draft(it).r,t:Date.now()};
   if(e.type!=='time'&&!(rec.r>0)){ toast('Erst Wiederholungen einstellen'); return; }
   const prevCur=a.cur;
   it.done.push(rec); it.draft=null; a.clock=null;
@@ -243,7 +268,7 @@ function logSet(value){
 }
 function finishWorkout(){
   const a=A();
-  const ex=a.ex.filter(i=>i.done.length).map(i=>({ex:i.ex,sets:i.done.map(s=>s.s!=null?{s:s.s,t:s.t}:{w:s.w,r:s.r,t:s.t})}));
+  const ex=a.ex.filter(i=>i.done.length).map(i=>({ex:i.ex,sets:i.done.map(s=>s.s!=null?{s:s.s,t:s.t}:s.b!=null?{b:s.b,r:s.r,t:s.t}:{w:s.w,r:s.r,t:s.t})}));
   unlockScreen();
   if(!ex.length){ S.active=null; sheet=null; save(); render(); toast('Leeres Training verworfen'); return; }
   const w={id:uid('w'),plan:a.plan,name:a.name,start:a.start,end:Date.now(),ex,sync:'offen'}; if(a.focus) w.focus=a.focus;
@@ -293,7 +318,7 @@ function vHome(){
 }
 function weekLine(){ const n=GEN.weekCount(S); return `<p class="note">Diese Woche: <b class="num" style="color:var(--fg)">${n}</b> von 3 Einheiten${n>=3?' ✓':''}</p>`; }
 function vHomeGen(){
-  const g=ensureGen(), plans=activePlans();
+  const g=ensureGen(), plans=gymPlans();
   const others=GEN.FOCI.filter(f=>f.id!==g.focus);
   const hist=S.history.slice().reverse().slice(0,6);
   return `
@@ -308,10 +333,16 @@ function vHomeGen(){
     ${weekLine()}
     <section class="sect"><h3>Anderer Schwerpunkt</h3><div class="chips">${others.map(f=>`<button class="chip" data-a="gen-focus" data-v="${f.id}">${esc(f.name)}</button>`).join('')}</div></section>
     ${plans.length?`<section class="sect"><h3>Oder fester Plan</h3><div class="list">${plans.map(p=>`<button class="card" data-a="start" data-id="${esc(p.id)}"><div class="row"><b>${esc(p.name)}</b><span class="muted">▶</span></div><span class="note">${esc(p.items.map(i=>EX(i.ex).name).join(', '))}</span></button>`).join('')}</div></section>`:''}
+    ${homeSection()}
     <div class="links"><button class="btn" data-a="go" data-v="plans">Pläne</button><button class="btn" data-a="start-free">Ohne Plan</button></div>
     ${histSection(hist)}
     <p class="note">Version ${VERSION} · Daten bleiben nur auf diesem Gerät.</p>
   </main>`;
+}
+// Tage ohne Studio: Heimplan(e) als eigene Karte
+function homeSection(){
+  const hp=homePlans(); if(!hp.length) return '';
+  return `<section class="sect"><h3>Kein Studio heute?</h3><div class="list">${hp.map(p=>`<button class="card home" data-a="start" data-id="${esc(p.id)}"><div class="row"><b>🏠 ${esc(p.name)}</b><span class="muted">▶</span></div><span class="note">ca. 45 min · Matte, Stuhl und Bänder · ${esc(p.items.filter(i=>i.ex!=='cardio'&&!EX(i.ex).stretch).map(i=>EX(i.ex).name).join(', '))}</span></button>`).join('')}</div></section>`;
 }
 function histSection(hist){
   return hist.length?`<section class="sect"><h3>Letzte Trainings</h3><div class="list">${hist.map(h=>{const st=stats(h);return `<button class="card" data-a="hist" data-id="${esc(h.id)}"><div class="row"><b>${esc(dfmt(h.start))} · ${esc(h.name||planName(h.plan))}</b><span class="muted num">${st.sets} Sätze</span></div><span class="note">${esc(h.ex.map(e=>EX(e.ex).name).join(', '))}${h.source==='strava'?' · <span class="badge">aus Strava</span>':h.stravaId?' · <span class="badge">in Strava ✓</span>':' · <span class="badge" style="color:var(--warn)">nicht hochgeladen</span>'}</span></button>`}).join('')}</div></section>`:'';
@@ -328,7 +359,7 @@ function vGen(){
   <footer class="dock pad" style="grid-template-columns:1fr"><button class="done-btn" data-a="gen-start">▶ Training starten</button></footer>`;
 }
 function vHomePlans(){
-  const np=nextPlan(), others=activePlans().filter(p=>p!==np);
+  const np=nextPlan(), others=gymPlans().filter(p=>p!==np);
   const hist=S.history.slice().reverse().slice(0,6);
   const planLine=p=>p.items.map(i=>EX(i.ex).name).join(', ');
   const planList=p=>`<ul class="exl">${p.items.map(i=>`<li><span>${esc(EX(i.ex).name)}</span><span class="num">${esc(targetStr(i))}</span></li>`).join('')}</ul>`;
@@ -340,6 +371,7 @@ function vHomePlans(){
       ${planList(np)}
       <span class="go">▶ Training starten</span></button>`:`<div class="card"><b>Kein aktiver Plan</b><p class="note">Leg unter „Pläne“ einen an.</p></div>`}
     ${others.length?`<section class="sect"><h3>Oder stattdessen</h3><div class="list">${others.map(p=>`<button class="card" data-a="start" data-id="${esc(p.id)}"><div class="row"><b>${esc(p.name)}</b><span class="muted">▶</span></div><span class="note">${esc(planLine(p))}</span></button>`).join('')}</div></section>`:''}
+    ${homeSection()}
     <div class="links"><button class="btn" data-a="go" data-v="plans">Pläne</button><button class="btn" data-a="start-free">Ohne Plan</button></div>
     ${histSection(hist)}
     <p class="note">Version ${VERSION} · Daten bleiben nur auf diesem Gerät.</p>
@@ -370,7 +402,16 @@ function vWorkout(){
     }
   } else {
     const capped=e.cap>0&&d.w>=e.cap;
-    big=`<div class="big">
+    const reps=`<div class="bigrow"><button data-step="r" data-dir="-1" aria-label="Wiederholungen minus">−</button>
+        <div class="bigval"><input id="v-r" class="num" inputmode="numeric" value="${d.r}" aria-label="Wiederholungen"><span class="u">Wdh.${it.reps?' · Ziel '+it.reps:''}</span></div>
+        <button data-step="r" data-dir="1" aria-label="Wiederholungen plus">+</button></div>`;
+    if(e.type==='band') big=`<div class="big">
+      <div class="bigrow"><button data-step="b" data-dir="-1" aria-label="leichteres Band">−</button>
+        <div class="bigval band"><input id="v-b" value="${esc(GEN.bandName(d.b))}" readonly aria-label="Bandstärke"><span class="u">Band · Stufe ${d.b} von ${GEN.BANDS.length}</span></div>
+        <button data-step="b" data-dir="1" aria-label="stärkeres Band">+</button></div>${reps}</div>`;
+    // Heimübungen mit Körpergewicht: nur Wdh., kein Zusatzgewicht
+    else if(e.type==='bodyweight'&&e.home) big=`<div class="big">${reps}</div>`;
+    else big=`<div class="big">
       <div class="bigrow"><button data-step="w" data-dir="-1" aria-label="Gewicht minus">−</button>
         <div class="bigval${capped?' capped':''}"><input id="v-w" class="num" inputmode="decimal" value="${fw(d.w)}" aria-label="Gewicht"><span class="u">${e.type==='bodyweight'?'kg Zusatz':'kg'}${capped?' · Obergrenze':''}</span></div>
         <button data-step="w" data-dir="1" aria-label="Gewicht plus">+</button></div>
@@ -391,7 +432,7 @@ function vWorkout(){
       <span class="sub">${it.sides&&idx<n?`<b class="side">${sideOf(idx)}</b> · `:''}Satz <b class="num">${Math.min(idx+1,n)}</b> von <b class="num">${n}</b> · Vorgabe <b class="num">${esc(targetStr(it,a.start))}</b>${itemDone(it)&&!it.skipped?' · <span style="color:var(--good)">fertig</span>':''}${it.skipped?' · übersprungen':''}</span>
       ${partnerOf(a.cur)>=0?`<span class="ssline">⇄ Supersatz ${it.ss} · ${isSsA(a.cur)?'A':'B'} · im Wechsel mit ${esc(EX(a.ex[partnerOf(a.cur)].ex).name)}</span>`:''}
       ${e.note?`<p class="ex-note">${esc(e.note)}</p>`:''}
-      ${(it.isNew||e.stretch)&&GEN.CAT[it.ex]&&GEN.CAT[it.ex].how?`<details class="howbox"><summary>${e.stretch?'Dehnen':'Neu für dich'} · So geht's</summary><p>${esc(GEN.CAT[it.ex].how)}</p></details>`:''}</section>
+      ${(it.isNew||e.stretch||e.home)&&GEN.CAT[it.ex]&&GEN.CAT[it.ex].how?`<details class="howbox"><summary>${e.stretch?'Dehnen':e.home&&!it.isNew?'Zuhause':'Neu für dich'} · So geht's</summary><p>${esc(GEN.CAT[it.ex].how)}</p></details>`:''}</section>
     ${big}
     <div class="setdots">${dots.join('')}</div>
     <p class="last">${l?'Letztes Mal ('+esc(dfmt(l.date))+'): <b class="num">'+esc(setsLine(it.ex,l.sets))+'</b>':'Noch keine Vorwerte'}</p>
@@ -415,12 +456,13 @@ function upNext(it,idx,n){
   return `<div class="upnext"><span class="lbl">Danach</span><b>${esc(nt.name)}</b><span class="num">${esc(nt.val)}</span></div>`;
 }
 function vPlans(){
-  const act=S.plans.filter(p=>!p.archived), arc=S.plans.filter(p=>p.archived);
+  const act=gymPlans(), home=homePlans(), arc=S.plans.filter(p=>p.archived);
   const card=p=>`<button class="card" data-a="edit-plan" data-id="${esc(p.id)}"><div class="row"><b>${esc(p.name)}</b><span class="muted">›</span></div><span class="note">${p.items.length} Übungen · ${esc(p.items.map(i=>EX(i.ex).name).join(', '))}</span></button>`;
   return `<header class="bar pad"><button class="btn icon" data-a="go" data-v="home" aria-label="Zurück">‹</button><div class="grow"><b>Pläne</b></div><button class="btn sm primary" data-a="new-plan">+ Neu</button></header>
   <main class="scroll pad">
     <section class="sect"><h3>Aktiv · im Wechsel</h3><div class="list">${act.map(card).join('')||'<p class="note">Keiner.</p>'}</div>
     ${act.length>2?'<p class="note">Mehr als zwei aktive Pläne gehen auch, die App schlägt immer den vor, der am längsten her ist.</p>':''}</section>
+    ${home.length?`<section class="sect"><h3>Zuhause · ohne Studio</h3><div class="list">${home.map(card).join('')}</div><p class="note">Läuft nicht in der Rotation mit, startest du auf dem Startscreen unter „Kein Studio heute?“.</p></section>`:''}
     <section class="sect"><h3>Archiv</h3><div class="list">${arc.map(card).join('')||'<p class="note">Leer. Pläne, die du gerade nicht machst, kannst du hier parken.</p>'}</div></section>
   </main>`;
 }
@@ -446,17 +488,18 @@ function vItemEdit(){
   return `<header class="bar pad"><button class="btn icon" data-a="go" data-v="plan" aria-label="Zurück">‹</button><div class="grow"><b>${esc(e.name)}</b><span class="note">${esc(p.name)}</span></div></header>
   <main class="scroll pad">
     <label class="field"><span>Name der Übung</span><input class="inp" data-f="ex.name" value="${esc(e.name)}"></label>
-    <div class="field"><span>Typ</span>${seg('ex.type',e.type,[['weight','Gewicht'],['bodyweight','Eigengewicht'],['time','Zeit']])}</div>
+    <div class="field"><span>Typ</span>${seg('ex.type',e.type,[['weight','Gewicht'],['bodyweight','Eigengew.'],['band','Band'],['time','Zeit']])}</div>
     <div class="grid2">
       <label class="field"><span>Sätze</span><input class="inp num" inputmode="numeric" data-f="item.sets" value="${i.sets}"></label>
       ${e.type==='time'?`<label class="field"><span>Sekunden</span><input class="inp num" inputmode="numeric" data-f="item.secs" value="${i.secs}"></label>`
         :`<label class="field"><span>Ziel-Wdh.</span><input class="inp num" inputmode="numeric" data-f="item.reps" value="${i.reps}"></label>`}
     </div>
-    ${e.type!=='time'?`<label class="field"><span>Zielgewicht kg${e.type==='bodyweight'?' (Zusatz)':''}</span><input class="inp num" inputmode="decimal" data-f="item.weight" value="${i.weight!=null?fw(i.weight):''}" placeholder="vom letzten Training: ${fw(targetW({...i,weight:null}))}"></label>
+    ${e.type!=='time'&&e.type!=='band'&&!e.home?`<label class="field"><span>Zielgewicht kg${e.type==='bodyweight'?' (Zusatz)':''}</span><input class="inp num" inputmode="decimal" data-f="item.weight" value="${i.weight!=null?fw(i.weight):''}" placeholder="vom letzten Training: ${fw(targetW({...i,weight:null}))}"></label>
     <p class="note">Leer lassen = Gewicht aus deinem letzten Training. Ein fester Wert gilt bis zum nächsten Training dieser Übung.</p>`:''}
     <div class="field"><span>Einarmig / einbeinig</span>${seg('ex.side',isSide(i.ex)?1:0,[[0,'Nein'],[1,'Ja, Sätze je Seite']])}</div>
     <div class="field"><span>Pause nach jedem Satz</span>${seg('ex.rest',e.rest,[[30,'0:30'],[45,'0:45'],[60,'1:00'],[90,'1:30'],[120,'2:00']])}</div>
-    ${e.type!=='time'?`<div class="field"><span>Gewichtsschritt</span>${seg('ex.step',e.step,[[1,'1 kg'],[2.5,'2,5 kg'],[5,'5 kg']])}</div>
+    ${e.type==='band'?`<p class="note">Band: Stärke stellst du im Training mit − / + ein (${GEN.BANDS.join(', ')}), vorgeschlagen wird die vom letzten Mal.</p>`:''}
+    ${e.type!=='time'&&e.type!=='band'&&!e.home?`<div class="field"><span>Gewichtsschritt</span>${seg('ex.step',e.step,[[1,'1 kg'],[2.5,'2,5 kg'],[5,'5 kg']])}</div>
     <label class="field"><span>Obergrenze kg (leer = keine)</span><input class="inp num" inputmode="decimal" data-f="ex.cap" value="${e.cap?fw(e.cap):''}" placeholder="z. B. 50"></label>`:''}
     <label class="field"><span>Hinweis im Training</span><input class="inp" data-f="ex.note" value="${esc(e.note||'')}" placeholder="optional"></label>
     <label class="field"><span>Strava-Übung (exercise_type)</span><input class="inp" data-f="ex.strava" list="stypes" autocapitalize="characters" autocomplete="off" value="${esc(e.strava||'')}" placeholder="z. B. LAT_PULLDOWN"></label>
@@ -567,7 +610,7 @@ function vSheet(){
     const lib=Object.values(S.exercises).concat(cat).filter(e=>!used.has(e.id)).sort((x,y)=>x.name.localeCompare(y.name,'de'));
     const title=mode==='swap'?'Übung tauschen':'Übung hinzufügen';
     return wrap(title,`<form id="newExForm" class="grid2" style="grid-template-columns:1fr auto"><input class="inp" id="newExName" placeholder="Neue Übung, z. B. Latzug" autocomplete="off" aria-label="Neue Übung"><button class="btn primary" type="submit">OK</button></form>
-      <div class="list">${lib.map(e=>`<button class="pick" data-a="pick-ex" data-id="${esc(e.id)}"><b>${esc(e.name)}</b><span class="r">${e.type==='time'?'Zeit':e.type==='bodyweight'?'Eigengew.':''}</span></button>`).join('')}</div>`);
+      <div class="list">${lib.map(e=>`<button class="pick" data-a="pick-ex" data-id="${esc(e.id)}"><b>${esc(e.name)}</b><span class="r">${e.type==='time'?'Zeit':e.type==='bodyweight'?'Eigengew.':e.type==='band'?'Band':''}</span></button>`).join('')}</div>`);
   }
   if(sheet==='finish'&&a){
     const st=stats({start:a.start,ex:a.ex.map(x=>({sets:x.done}))});
@@ -631,9 +674,11 @@ function readInputs(){
 function step(k,dir){
   const it=curItem(); if(!it) return; const e=EX(it.ex); const d=draft(it); readInputs();
   if(k==='w'){ const nw=Math.max(0,Math.round((d.w+dir*(e.step||2.5))*100)/100); const c=clampCap(it.ex,nw); if(c<nw&&dir>0) toast('Obergrenze '+fw(e.cap)+' kg erreicht'); d.w=c; }
+  if(k==='b') d.b=Math.min(GEN.BANDS.length,Math.max(1,(d.b||2)+dir));
   if(k==='r') d.r=Math.max(0,d.r+dir);
   if(k==='s') d.s=Math.max(5,d.s+dir*(e.step||5));
   const wi=document.getElementById('v-w'), ri=document.getElementById('v-r'), si=document.getElementById('v-s');
+  const bi=document.getElementById('v-b'); if(bi){ bi.value=GEN.bandName(d.b); const u=bi.nextElementSibling; if(u) u.textContent='Band · Stufe '+d.b+' von '+GEN.BANDS.length; }
   if(wi) wi.value=fw(d.w); if(ri) ri.value=d.r; if(si) si.value=mmss(d.s);
 }
 

@@ -10,6 +10,9 @@ window.GTGen=(function(){
 'use strict';
 
 // Ausrüstung, die man in den Einstellungen ausschließen kann
+// Widerstandsbänder: Stärke statt kg (Stufe 1–5, gespeichert als b im Satz)
+const BANDS=['Extra leicht','Leicht','Mittel','Stark','Extra stark'];
+const bandName=b=>BANDS[(b|0)-1]||'Band';
 const EQUIP={barbell:'Langhantel',dumbbell:'Kurzhanteln',cable:'Kabelzug',machine:'Maschinen',smith:'Multipresse',bar:'Klimmzugstange'};
 
 // pats: Bewegungsmuster  | eq: Ausrüstung | lws: Last unterer Rücken (low/mid/high)
@@ -77,6 +80,16 @@ const CAT={};
   C('sideleg','Seitstütz mit Beinheben','bodyweight','SIDE_PLANK_LEG_RAISE',{pats:['lat','balance'],reps:10,rest:45,side:true,how:'Seitstütz halten und das obere Bein langsam heben und senken. Hüfte bleibt oben.'}),
   C('revcr','Umgekehrter Crunch','bodyweight','REVERSE_CRUNCH',{pats:['flex'],reps:12,rest:45,how:'Rückenlage, Knie zur Brust rollen, Becken hebt leicht ab. Langsam ablassen, kein Schwung.'}),
   C('hkr','Knieheben hängend','bodyweight','HANGING_KNEE_RAISE',{pats:['flex'],eq:['bar'],reps:10,rest:45,how:'An der Stange hängen, Knie kontrolliert zur Brust ziehen, langsam runter. Nicht schaukeln.'}),
+
+  // ---- Zuhause (Armin, 03.12.): nur Körpergewicht und Widerstandsbänder, alles LWS-schonend. Nur im Heimplan, nie im Generator. ----
+  // Typ 'band': geloggt wird Bandstärke (BANDS) × Wdh. statt kg. Liegestütz/Kniebeuge ohne Strava-Typ (Name im Katalog unklar) -> nur Beschreibung.
+  C('h_row','Rudern mit Band','band','ROW_GENERIC',{pats:['hpull'],home:true,reps:15,rest:45,how:'Band auf Brusthöhe an Türanker oder Pfosten, einen Schritt zurück. Aufrecht stehen, Knie locker, Griffe zum Bauch ziehen, Schulterblätter zusammen, 1 s halten, langsam zurück.'}),
+  C('h_push','Liegestütz erhöht','bodyweight','',{pats:['press_h'],home:true,reps:12,rest:45,how:'Hände schulterbreit auf Tisch, Fensterbank oder Sofalehne. Körper eine Linie, Po und Bauch fest, kein Durchhängen (schont die LWS). Brust zur Kante, wegdrücken. Leichter: höhere Kante, schwerer: tiefere.'}),
+  C('h_squat','Kniebeuge zum Stuhl','bodyweight','',{pats:['knee'],home:true,reps:15,rest:45,how:'Vor einen Stuhl stellen, Füße hüftbreit. Hüfte nach hinten setzen, bis der Po den Stuhl kurz antippt, dann hochdrücken. Oberkörper aufrecht, Knie zeigen Richtung Zehen. Schwerer: Band über den Knien.'}),
+  C('h_pullap','Pull-Apart mit Band','band','BAND_PULLAPARTS',{pats:['scap'],home:true,reps:15,rest:45,how:'Band schulterbreit vor der Brust greifen, Arme fast gestreckt. Band auseinanderziehen bis zur Brust, Schulterblätter zusammen, langsam zurück. Schultern bleiben unten.'}),
+  C('h_lunge','Ausfallschritt rückwärts','bodyweight','REVERSE_LUNGE',{pats:['single','balance'],home:true,reps:20,rest:45,note:'Wdh. = beide Beine zusammen.',how:'Abwechselnd einen großen Schritt nach hinten, hinteres Knie fast zum Boden, vorne drückt die Ferse hoch. Oberkörper aufrecht. Bei Wackeln mit einer Hand an der Wand halten.'}),
+  C('h_pallof','Pallof Press mit Band','band','PALLOF_PRESS',{pats:['antirot'],home:true,reps:10,rest:45,side:true,how:'Band auf Brusthöhe seitlich festmachen, seitlich dazu stehen. Griff vor der Brust, Arme gerade nach vorne strecken, 2 s halten, zurück. Der Rumpf lässt sich nicht wegdrehen.'}),
+  C('h_latpd','Latzug mit Band kniend','band','LAT_PULLDOWN',{pats:['vpull'],home:true,reps:15,rest:45,how:'Band oben an der Tür (Türanker) befestigen, davor knien. Ellbogen Richtung Hosentasche ziehen, Brust bleibt oben, nicht nach hinten lehnen.'}),
 
   // ---- Dehnen zum Abschluss (Armin, 23.11.): Zeit pro Seite, alles im Liegen/Knien oder Stehen, keine Vorbeuge im Sitzen ----
   // Kein Strava-exercise_type: landet beim Upload nur als Text in der Beschreibung, nicht als Kraftsatz.
@@ -179,18 +192,18 @@ function info(S,id){ const c=CAT[id], o=S.exercises[id]; if(!c) return o||null; 
 function lastSession(S,id){ for(let i=S.history.length-1;i>=0;i--){ const e=S.history[i].ex.find(x=>x.ex===id&&x.sets.length); if(e) return {sets:e.sets,start:S.history[i].start}; } return null; }
 function known(S){ const k=new Set(); S.history.forEach(h=>h.ex.forEach(e=>k.add(e.ex))); return k; }
 function allowed(S,e){
-  if(!e||e.id==='cardio') return false;
+  if(!e||e.id==='cardio'||e.home) return false;            // Heimübungen nur im Heimplan
   if(e.lws==='high'&&!e.lwsOk) return false;                 // Tabu: hohe LWS-Last
   const off=(S.settings&&S.settings.noEquip)||[];
   return !e.eq.some(q=>off.includes(q));
 }
 // Vorgabe aus einem aktiven Plan übernehmen, wenn die Übung dort vorkommt (z. B. Ausfallschritt 20 Wdh.)
-function planPrefs(S,id){ for(const p of S.plans){ if(p.archived) continue; const i=p.items.find(x=>x.ex===id); if(i) return i; } return null; }
+function planPrefs(S,id){ for(const p of S.plans){ if(p.archived||p.home) continue; const i=p.items.find(x=>x.ex===id); if(i) return i; } return null; }
 
 // Zielgewicht: letztes Gewicht, +1 Schritt wenn beim letzten Mal alle Sätze die Ziel-Wdh. erreicht haben.
 // Kreuzheben (und alles mit Obergrenze): höchstens +2,5 kg und nie über die Obergrenze.
 function targetWeight(S,e,reps){
-  if(e.type==='time') return null;
+  if(e.type==='time'||e.type==='band') return null;
   const l=lastSession(S,e.id); const ws=l?l.sets.filter(s=>s.w!=null):[];
   if(!ws.length) return e.type==='bodyweight'?0:e.w0;
   const w=ws[ws.length-1].w;
@@ -264,5 +277,5 @@ function estimate(S,items){
   return Math.round(sec/60/5)*5;
 }
 
-return {V,SS_SWITCH,SS_REST,finalize,pairScore,STRETCH,order,isFloor,CAT,FOCI,EQUIP,TPL,CORE,MAX_NEW,focusName,focusOf,lastByFocus,suggestFocus,weekCount,info,candidates,generate,slotPats,makeItem,estimate,targetWeight,known};
+return {BANDS,bandName,V,SS_SWITCH,SS_REST,finalize,pairScore,STRETCH,order,isFloor,CAT,FOCI,EQUIP,TPL,CORE,MAX_NEW,focusName,focusOf,lastByFocus,suggestFocus,weekCount,info,candidates,generate,slotPats,makeItem,estimate,targetWeight,known};
 })();
