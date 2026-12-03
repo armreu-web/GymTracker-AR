@@ -177,3 +177,11 @@ select.inp{appearance:none;-webkit-appearance:none}
 .upnext b{font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .upnext .num{margin-left:auto;flex:none;font-size:19px;color:var(--muted);font-weight:700}
 .ex-h .sub b.side{color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+
+/* Supersätze (0.8.0) */
+.exl li.ssh{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-top:4px}
+.today .exl li.ssh{color:#fff;opacity:.9}
+.exl li.ss{border-left:3px solid var(--accent);padding-left:9px}
+.today .exl li.ss{border-left-color:rgba(255,255,255,.7)}
+.ex-h .ssline{font-size:17px;font-weight:700;color:var(--accent)}
+.ssb{color:var(--accent);font-weight:800}
