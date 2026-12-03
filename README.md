@@ -45,6 +45,15 @@ Einfacher Gym-Tracker fürs iPhone als Web-App (PWA). Handy liegt neben dem Ger�
 - Schalter unter ⚙︎ → Workout-Generator → Supersätze (Standard an); feste Pläne bleiben unverändert
 - Grundlage: Zhang/Weakley 2025 (Sports Medicine), Meta-Analyse: ~1/3 kürzer, gleiches Volumen, gleiche Kraft und Hypertrophie, fühlt sich härter an
 
+## Heimtraining (ab 0.9)
+- Eigener Plan „Zuhause · Körpergewicht & Band“ für Tage ohne Studio, auf dem Startscreen unter „Kein Studio heute?“
+- Nur Körpergewicht, Stuhl, Matte und Widerstandsbänder, alles LWS-schonend (kein Vorbeugen unter Last); ca. 45 min
+- Ablauf: 5 min Aufwärmen, 3 Supersätze (Rudern Band + Liegestütz erhöht, Kniebeuge zum Stuhl + Pull-Apart, Ausfallschritt rückwärts + Pallof Press), Matte (Hüftheben, Deadbug mit Band, Seitstütz), 2 Dehnübungen
+- Neuer Übungstyp „Band“: geloggt wird Bandstärke (Extra leicht … Extra stark) × Wdh. statt kg, vorgeschlagen wird das Band vom letzten Mal; Strava bekommt nur die Wdh.
+- Körpergewicht-Übungen zuhause zeigen nur Wdh. (kein Zusatzgewicht); „So geht's“ ist bei Heimübungen immer aufklappbar
+- Läuft nicht in der Studio-Rotation mit und verschiebt den Generator-Schwerpunkt nicht, zählt aber für „3 Einheiten pro Woche“
+- Heimübungen tauchen nie im Generator auf; Liegestütz und Kniebeuge haben (noch) keinen Strava-Typ und landen nur in der Beschreibung
+
 ## Noch nicht drin
 Puls (siehe Spezifikation).
 
