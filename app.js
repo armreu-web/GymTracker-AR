@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='gymtracker.v1';
-const VERSION='0.7.2';
+const VERSION='0.8.0';
 const GEN=window.GTGen;
 
 /* ---------------- state ---------------- */
@@ -169,7 +169,7 @@ function toast(msg,undo){
 function startWorkout(plan){
   const items=plan?plan.items:[];
   S.active={plan:plan?plan.id:null,name:plan?plan.name:'Freies Training',focus:plan&&plan.focus||null,start:Date.now(),cur:0,rest:null,clock:null,
-    ex:items.map(i=>{ const sd=isSide(i.ex); return {ex:i.ex,sets:sd?i.sets*2:i.sets,sides:sd,reps:i.reps,secs:i.secs,weight:i.weight,isNew:!!i.isNew,done:[],skipped:false,draft:null}; })};
+    ex:items.map(i=>{ const sd=isSide(i.ex); return {ex:i.ex,sets:sd?i.sets*2:i.sets,sides:sd,reps:i.reps,secs:i.secs,weight:i.weight,isNew:!!i.isNew,ss:i.ss||0,done:[],skipped:false,draft:null}; })};
   view='home'; sheet=S.active.ex.length?null:'swap'; sheetArg='add';
   save(); lockScreen(); render();
 }
@@ -177,6 +177,8 @@ function startWorkout(plan){
 // Vorschlag bleibt stehen, bis ein neues Training gespeichert wird (dann kommt der nächste Schwerpunkt)
 function ensureGen(){
   const g=S.gen;
+  // Vorschlag aus 0.7 behalten, nur Supersätze nachträglich bilden
+  if(g&&g.v===GEN.V-1&&g.items){ g.items=GEN.finalize(S,g.items); g.v=GEN.V; save(); }
   // gespeicherter Vorschlag fliegt auch raus, wenn eine Übung inzwischen nicht mehr im Katalog ist (z. B. Seal Row)
   if(g&&g.v===GEN.V&&!S.history.some(h=>h.start>=g.created)&&g.items.every(i=>GEN.CAT[i.ex])) return g;
   S.gen=GEN.generate(S,GEN.suggestFocus(S)); save(); return S.gen;
@@ -203,6 +205,24 @@ function nextText(i){
   const d=draft(it);
   return {name:e.name+(it.sides?' · '+sideOf(it.done.length):''), val: e.type==='time'?mmss(d.s):(e.type==='bodyweight'&&!d.w?d.r+' Wdh.':fw(d.w)+' kg × '+d.r), set:'Satz '+(it.done.length+1)+' von '+Math.max(it.sets,it.done.length+1)};
 }
+/* ---------------- Supersätze ---------------- */
+// Partner im Paar (gleiche ss-Nummer), -1 wenn keiner. A = der erste des Paars in der Liste.
+function partnerOf(i){ const a=A(), it=a.ex[i]; if(!it||!it.ss) return -1; return a.ex.findIndex((x,k)=>k!==i&&x.ss===it.ss); }
+function isSsA(i){ const a=A(), p=partnerOf(i); return p>=0&&i<p; }
+// Wohin geht's, wenn die aktuelle Übung dn erledigte Sätze hat? {i, sec, lbl}
+function nextAfter(cur,dn){
+  const a=A(), it=a.ex[cur], e=EX(it.ex), done=it.skipped||dn>=it.sets;
+  if(it.sides&&!done&&dn%2===1) return {i:cur,sec:10};          // nach links nur kurz wechseln
+  const p=partnerOf(cur);
+  if(p>=0&&!itemDone(a.ex[p])){
+    if(isSsA(cur)) return {i:p,sec:GEN.SS_SWITCH,lbl:'Wechsel zu '+EX(a.ex[p].ex).name};
+    return {i:p,sec:Math.max(GEN.SS_REST,e.rest||60,EX(a.ex[p].ex).rest||60)};
+  }
+  if(!done) return {i:cur,sec:e.rest||60};
+  const n=a.ex.length;
+  for(let k=1;k<n;k++){ const i=(cur+k)%n; if(!itemDone(a.ex[i])) return {i,sec:e.rest||60}; }
+  return {i:-1};
+}
 function logSet(value){
   const a=A(), it=curItem(); if(!it) return;
   const e=EX(it.ex);
@@ -210,13 +230,10 @@ function logSet(value){
   if(e.type!=='time'&&!(rec.r>0)){ toast('Erst Wiederholungen einstellen'); return; }
   const prevCur=a.cur;
   it.done.push(rec); it.draft=null; a.clock=null;
-  let nxt=a.cur;
-  if(it.done.length>=it.sets){ nxt=findNext(a.cur); }
+  const nx=nextAfter(a.cur,it.done.length), nxt=nx.i;
   if(nxt>=0){
     a.cur=nxt;
-    // nach der linken Seite nur kurz wechseln, Pause erst nach rechts
-    const sec=it.sides&&nxt===a.cur&&it.done.length%2===1?10:(e.rest||60);
-    a.rest={end:Date.now()+sec*1000,total:sec*1000,beeped:false};
+    a.rest={end:Date.now()+nx.sec*1000,total:nx.sec*1000,beeped:false}; if(nx.lbl) a.rest.lbl=nx.lbl;
   } else a.rest=null;
   save(); render();
   toast((e.type==='time'?mmss(rec.s):setStr(it.ex,rec))+' gespeichert',()=>{
@@ -259,12 +276,16 @@ let keepScroll=false;
 
 function genList(g,interactive){
   return `<ul class="exl gl${interactive?' ia':''}">${g.items.map((i,k)=>{const e=EX(i.ex);
+    const ssA=i.ss&&g.items.findIndex(x=>x.ss===i.ss)===k, ssh=ssA?`<li class="ssh"><span>⇄ Supersatz ${i.ss} · abwechselnd</span></li>`:'';
+    return ssh+genLi(i,k,e,interactive);}).join('')}</ul>`;
+}
+function genLi(i,k,e,interactive){ const cls=i.ss?' class="ss"':'';
     const val=esc(targetStr(i));
     const nm=`${esc(e.name)}${i.isNew?' <span class="badge new">neu</span>':''}`;
     if(interactive){ const how=i.isNew&&GEN.CAT[i.ex]&&GEN.CAT[i.ex].how?`<span class="how">${esc(GEN.CAT[i.ex].how)}</span>`:'';
       const inner=`<span class="gn"><b>${esc(e.name)}</b>${i.isNew?'<span class="badge new">neu</span>':''}${how}</span><span class="num">${val}${i.ex!=='cardio'?' ›':''}</span>`;
-      return i.ex==='cardio'?`<li><div class="gitem static">${inner}</div></li>`:`<li><button class="gitem" data-a="gen-swap" data-i="${k}">${inner}</button></li>`; }
-    return `<li><span>${nm}</span><span class="num">${val}</span></li>`;}).join('')}</ul>`;
+      return i.ex==='cardio'?`<li><div class="gitem static">${inner}</div></li>`:`<li${cls}><button class="gitem" data-a="gen-swap" data-i="${k}">${inner}</button></li>`; }
+    return `<li${cls}><span>${nm}</span><span class="num">${val}</span></li>`;
 }
 function vHome(){
   if(!S.settings.genOff) return vHomeGen();
@@ -368,6 +389,7 @@ function vWorkout(){
   <main class="scroll pad">
     <section class="ex-h"><h2>${esc(e.name)}</h2>
       <span class="sub">${it.sides&&idx<n?`<b class="side">${sideOf(idx)}</b> · `:''}Satz <b class="num">${Math.min(idx+1,n)}</b> von <b class="num">${n}</b> · Vorgabe <b class="num">${esc(targetStr(it,a.start))}</b>${itemDone(it)&&!it.skipped?' · <span style="color:var(--good)">fertig</span>':''}${it.skipped?' · übersprungen':''}</span>
+      ${partnerOf(a.cur)>=0?`<span class="ssline">⇄ Supersatz ${it.ss} · ${isSsA(a.cur)?'A':'B'} · im Wechsel mit ${esc(EX(a.ex[partnerOf(a.cur)].ex).name)}</span>`:''}
       ${e.note?`<p class="ex-note">${esc(e.note)}</p>`:''}
       ${(it.isNew||e.stretch)&&GEN.CAT[it.ex]&&GEN.CAT[it.ex].how?`<details class="howbox"><summary>${e.stretch?'Dehnen':'Neu für dich'} · So geht's</summary><p>${esc(GEN.CAT[it.ex].how)}</p></details>`:''}</section>
     ${big}
@@ -384,9 +406,10 @@ function vWorkout(){
 
 // Beim letzten Satz schon die nächste Übung zeigen, damit man rechtzeitig zum Gerät kann
 function upNext(it,idx,n){
-  if(it.skipped||idx!==n-1) return '';
-  const a=A(); let ni=-1;
-  for(let k=1;k<a.ex.length;k++){ const i=(a.cur+k)%a.ex.length; if(!itemDone(a.ex[i])){ ni=i; break; } }
+  const a=A(), ss=partnerOf(a.cur)>=0&&!itemDone(a.ex[partnerOf(a.cur)]);
+  if(it.skipped||(idx!==n-1&&!ss)) return '';
+  if(it.sides&&idx%2===0&&idx<n-1) return '';
+  const ni=nextAfter(a.cur,idx+1).i;
   if(ni<0) return `<div class="upnext"><span class="lbl">Danach</span><b>Fertig, nur noch speichern 💪</b></div>`;
   const nt=nextText(ni);
   return `<div class="upnext"><span class="lbl">Danach</span><b>${esc(nt.name)}</b><span class="num">${esc(nt.val)}</span></div>`;
@@ -481,6 +504,7 @@ function vSettings(){
       <p class="note">Die App schlägt nie mehr vor und lässt beim Kreuzheben nicht höher stellen.</p></section>`:''}
     <section class="sect"><h3>Workout-Generator</h3>
       <div class="toggle"><span>Startscreen schlägt vor</span><div class="seg" style="width:200px"><button class="${!S.settings.genOff?'on':''}" data-a="set" data-f="genOff" data-v="0">Generator</button><button class="${S.settings.genOff?'on':''}" data-a="set" data-f="genOff" data-v="1">Pläne</button></div></div>
+      <div class="toggle"><span>Supersätze<br><span class="note">2 Übungen abwechselnd, spart ~5–10 min</span></span><div class="seg" style="width:160px"><button class="${!S.settings.ssOff?'on':''}" data-a="set" data-f="ssOff" data-v="0">An</button><button class="${S.settings.ssOff?'on':''}" data-a="set" data-f="ssOff" data-v="1">Aus</button></div></div>
       <div class="field"><span>Geräte ausschließen</span><div class="chips">${Object.entries(GEN.EQUIP).map(([k,l])=>{const off=(S.settings.noEquip||[]).includes(k);return `<button class="chip${off?' off':''}" data-a="equip" data-v="${k}" aria-pressed="${off}">${off?'✕ ':''}${esc(l)}</button>`}).join('')}</div></div>
       <p class="note">Durchgestrichen = schlägt der Generator nicht vor. Übungen mit hoher Last auf dem unteren Rücken kommen nie, Kreuzheben nur mit deiner Obergrenze.</p></section>
     ${vStravaSettings()}
@@ -522,9 +546,10 @@ function vSheet(){
   }
   if(sheet==='exlist'&&a){
     const it=curItem();
-    return wrap('Übungen',`<div class="list">${a.ex.map((x,i)=>{const e=EX(x.ex);return `<button class="pick${i===a.cur?' on':''}${itemDone(x)&&!x.skipped?' okd':''}" data-a="goto" data-i="${i}"><span><b>${esc(e.name)}</b><br><span class="note num">${esc(targetStr(x,a.start))}</span></span><span class="r num">${x.skipped?'übersprungen':x.done.length+'/'+x.sets+(itemDone(x)?' ✓':'')}</span></button>`}).join('')}</div>
+    return wrap('Übungen',`<div class="list">${a.ex.map((x,i)=>{const e=EX(x.ex);return `<button class="pick${i===a.cur?' on':''}${itemDone(x)&&!x.skipped?' okd':''}" data-a="goto" data-i="${i}"><span><b>${x.ss&&a.ex.some((y,k)=>k!==i&&y.ss===x.ss)?'<span class="ssb">⇄'+x.ss+'</span> ':''}${esc(e.name)}</b><br><span class="note num">${esc(targetStr(x,a.start))}</span></span><span class="r num">${x.skipped?'übersprungen':x.done.length+'/'+x.sets+(itemDone(x)?' ✓':'')}</span></button>`}).join('')}</div>
       ${it?`<h3 class="lbl">Aktuelle Übung: ${esc(EX(it.ex).name)}</h3>
-      <div class="grid3"><button class="btn sm" data-a="add-set">+ Satz</button><button class="btn sm" data-a="skip">Überspringen</button><button class="btn sm" data-a="sheet" data-v="swap" data-arg="swap">Tauschen</button></div>`:''}
+      <div class="grid3"><button class="btn sm" data-a="add-set">+ Satz</button><button class="btn sm" data-a="skip">Überspringen</button><button class="btn sm" data-a="sheet" data-v="swap" data-arg="swap">Tauschen</button></div>
+      ${partnerOf(a.cur)>=0?`<button class="btn block" data-a="ss-split">⇄ Supersatz trennen (Gerät besetzt)</button>`:''}`:''}
       <button class="btn block" data-a="sheet" data-v="swap" data-arg="add">+ Übung hinzufügen</button>`);
   }
   if(sheet==='genswap'&&S.gen&&S.gen.items[genSwap]){
@@ -585,7 +610,7 @@ function tick(){
     const nt=nextText(a.cur);
     if(restEl.hidden||restEl.dataset.k!==String(a.rest.end)+(left<=0)){
       restEl.dataset.k=String(a.rest.end)+(left<=0);
-      restEl.innerHTML=`<div class="in pad"><span class="lbl" id="restLbl">${left>0?'Pause':'Pause vorbei'}</span><div class="t" id="restT">0:00</div><div class="bar2"><div id="restBar"></div></div>
+      restEl.innerHTML=`<div class="in pad"><span class="lbl" id="restLbl">${left>0?esc(a.rest.lbl||'Pause'):'Pause vorbei'}</span><div class="t" id="restT">0:00</div><div class="bar2"><div id="restBar"></div></div>
         ${nt?`<div class="nx">${left>0?'Als Nächstes':'Los geht’s'} · ${esc(nt.set)}<b>${esc(nt.name)}</b><b class="num">${esc(nt.val)}</b></div>`:''}</div>
         <div class="acts pad"><button class="btn" data-a="rest-add" data-v="-15">−15 s</button><button class="btn" data-a="rest-add" data-v="30">+30 s</button><button class="btn primary" data-a="rest-skip">Weiter</button></div>`;
     }
@@ -637,6 +662,8 @@ document.addEventListener('click',ev=>{
     case 'skip': { const it=curItem(), from=a.cur; it.skipped=true; const n=findNext(a.cur); if(n>=0) a.cur=n; sheet=null; save(); render();
       toast('Übersprungen',()=>{ it.skipped=false; a.cur=from; save(); render(); }); if(n<0){ sheet='finish'; render(); } break; }
     case 'pick-ex': pickExercise(b.dataset.id); break;
+    case 'ss-split': { const p=partnerOf(a.cur), it=curItem(), q=a.ex[p], n=it.ss; it.ss=0; q.ss=0; sheet=null; save(); render();
+      toast('Supersatz getrennt',()=>{ it.ss=n; q.ss=n; save(); render(); }); break; }
     case 'rest-add': a.rest.end=Math.max(Date.now()+1000,a.rest.end+ +b.dataset.v*1000); a.rest.total=Math.max(a.rest.total,a.rest.end-Date.now()); a.rest.beeped=false; a.rest.cd=null; restEl.dataset.k=''; save(); tick(); break;
     case 'rest-skip': a.rest=null; save(); render(); break;
     case 'finish': finishWorkout(); break;
@@ -652,7 +679,7 @@ document.addEventListener('click',ev=>{
     case 'del-item': if(confirmKey!=='delitem'){ confirmKey='delitem'; render(); } else { confirmKey=null; const p=S.plans.find(x=>x.id===editPlan); p.items.splice(editItem,1); view='plan'; save(); render(); } break;
     case 'seg': setField(b.dataset.f,b.dataset.v); keepScroll=true; render(); break;
     // settings
-    case 'set': { const f=b.dataset.f, v=b.dataset.v; S.settings[f]=f==='volume'?+v:v==='1'; save(); keepScroll=true; render(); break; }
+    case 'set': { const f=b.dataset.f, v=b.dataset.v; S.settings[f]=f==='volume'?+v:v==='1'; if(f==='ssOff'&&S.gen) S.gen.items=GEN.finalize(S,S.gen.items); save(); keepScroll=true; render(); break; }
     case 'equip': { const l=S.settings.noEquip=(S.settings.noEquip||[]), k=b.dataset.v, i=l.indexOf(k); if(i>=0) l.splice(i,1); else l.push(k); if(S.gen) regen(); save(); keepScroll=true; render(); break; }
     // generator
     case 'gen-start': startGen(); break;
@@ -660,9 +687,9 @@ document.addEventListener('click',ev=>{
     case 'gen-reroll': regen(); keepScroll=true; render(); toast('Neu gewürfelt'); break;
     case 'gen-swap': genSwap=+b.dataset.i; sheet='genswap'; render(); break;
     case 'gen-pick': { const g=S.gen, old=g.items[genSwap]; const e=GEN.info(S,b.dataset.id); const k=GEN.known(S);
-      g.items[genSwap]=GEN.makeItem(S,e,!k.has(e.id),old.slot); g.items=GEN.order(g.items); sheet=null; save(); keepScroll=true; render();
+      g.items[genSwap]=GEN.makeItem(S,e,!k.has(e.id),old.slot); g.items=GEN.finalize(S,g.items); sheet=null; save(); keepScroll=true; render();
       if(genNewCount(g)>GEN.MAX_NEW+1) toast('Jetzt '+genNewCount(g)+' neue Übungen drin, ambitioniert!'); break; }
-    case 'gen-del': { S.gen.items.splice(genSwap,1); sheet=null; save(); keepScroll=true; render(); toast('Übung raus'); break; }
+    case 'gen-del': { S.gen.items.splice(genSwap,1); S.gen.items=GEN.finalize(S,S.gen.items); sheet=null; save(); keepScroll=true; render(); toast('Übung raus'); break; }
     case 'test-sound': unlockAudio(); setTimeout(()=>beep('demo'),50); break;
     case 'export': exportData(); break;
     case 'upload': doUpload(b.dataset.id); break;

@@ -124,7 +124,46 @@ const isFloor=id=>FLOOR.has(id);
 // Reihenfolge: Cardio, Geräte/Stehen, Matte (Kraft, dann Dehnen), zum Schluss Dehnen im Stehen
 function rank(it){ if(it.ex==='cardio') return 0; const st=CAT[it.ex]&&CAT[it.ex].stretch; return isFloor(it.ex)?(st?3:2):(st?4:1); }
 function order(items){ return items.map((it,i)=>({it,i})).sort((a,b)=>rank(a.it)-rank(b.it)||a.i-b.i).map(x=>x.it); }
-const V=5; // Version des gespeicherten Vorschlags: höher = alte Vorschläge werden neu erzeugt
+
+// Supersätze (Armin, 03.12.): zwei Übungen abwechselnd, A → kurzer Wechsel → B → Pause → A …
+// Studienlage (Zhang/Weakley 2025, Sports Med): ~1/3 kürzer, gleiches Volumen, gleiche Kraft und Hypertrophie,
+// am besten mit Gegenspielern (Zug + Druck) oder Ober- + Unterkörper; nie zwei Übungen für dieselbe Region.
+const SS_MAX=3, SS_SWITCH=20, SS_REST=75;
+const REGION={press_h:'push',press_v:'push',raise:'push',vpull:'pull',hpull:'pull',scap:'pull',
+  knee:'legs',single:'legs',ham:'legs',hipext:'legs',calf:'legs',hinge:'legs',balance:'legs',
+  antirot:'core',abs:'core',flex:'core',antiext:'core',lat:'core'};
+const regionOf=e=>REGION[(e.pats||[])[0]]||'';
+// passt das Paar? Nur Geräte/Stehen (keine Matte, kein Cardio, kein Dehnen), Kreuzheben immer allein,
+// höchstens eine Übung mit LWS-Last, verschiedene Regionen, nicht zweimal an der Stange hängen
+function pairScore(a,b){
+  const ok=e=>e&&e.id!=='cardio'&&e.id!=='dl'&&!e.stretch&&!isFloor(e.id)&&e.lws!=='high'&&regionOf(e);
+  if(!ok(a)||!ok(b)) return 0;
+  if(a.lws!=='low'&&b.lws!=='low') return 0;
+  const ra=regionOf(a), rb=regionOf(b);
+  if(ra===rb) return 0;
+  if((a.eq||[]).includes('bar')&&(b.eq||[]).includes('bar')) return 0;
+  const rs=[ra,rb].sort().join('+');
+  let sc=rs==='pull+push'?3:(rs.includes('legs')&&!rs.includes('core'))?2:1;
+  const same=(a.eq||[]).find(q=>(b.eq||[]).includes(q));
+  if(same==='cable') sc+=2; else if(same==='dumbbell') sc+=1;   // eine Station statt zwei Geräte blockieren
+  return sc;
+}
+// Reihenfolge wie order(), dann bis zu 3 Paare bilden; B steht direkt hinter A, beide tragen ss = Paarnummer
+function finalize(S,items){
+  const list=order(items.map(i=>{ const c=Object.assign({},i); delete c.ss; return c; }));
+  if(S.settings&&S.settings.ssOff) return list;
+  const ex=list.map(i=>info(S,i.ex)), cand=[];
+  for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++){ const sc=pairScore(ex[i],ex[j]); if(sc) cand.push({i,j,sc}); }
+  cand.sort((x,y)=>y.sc-x.sc||(x.j-x.i)-(y.j-y.i)||x.i-y.i);
+  const partner={}; let n=0;
+  for(const c of cand){ if(n>=SS_MAX) break; if(c.i in partner||c.j in partner) continue; partner[c.i]=c.j; partner[c.j]=c.i; n++; }
+  const out=[], placed=new Set(); let k=0;
+  list.forEach((it,i)=>{ if(placed.has(i)) return; placed.add(i);
+    if(!(i in partner)){ out.push(it); return; }
+    const j=partner[i]; placed.add(j); k++; it.ss=k; list[j].ss=k; out.push(it,list[j]); });
+  return out;
+}
+const V=6; // Version des gespeicherten Vorschlags: höher = alte Vorschläge werden neu erzeugt
 const DAY=86400000;
 
 const focusName=id=>(FOCI.find(f=>f.id===id)||{name:'Training'}).name;
@@ -207,17 +246,23 @@ function generate(S,focus,now){
   // 2. Rest normal füllen
   slots.forEach((pats,si)=>{ if(!pick[si]) choose(si,false); });
   pick.forEach(it=>{ if(it) items.push(it); });
-  return {v:V,focus,created:now,items:order(items)};
+  return {v:V,focus,created:now,items:finalize(S,items)};
 }
 function slotPats(focus,si){ return allSlots(focus)[si]||[]; }
 
 // grobe Dauer: Arbeit + Pause + Einstellen pro Satz, 1,5 min Wechsel pro Übung (an deinen Strava-Einheiten geeicht)
 function estimate(S,items){
   let sec=0;
-  items.forEach(it=>{ const e=info(S,it.ex)||{}; const work=e.type==='time'?(it.secs||40):Math.max(30,(it.reps||10)*3.5);
-    sec+=it.ex==='cardio'?it.secs+60:e.stretch?it.sets*(e.side?2:1)*(work+(e.rest||10)+5)+30:it.sets*((e.side?2*work+10:work)+(e.rest||60)+30)+90; });
+  const work=(it,e)=>e.type==='time'?(it.secs||40):Math.max(30,(it.reps||10)*3.5);
+  const setWork=(it,e)=>e.side?2*work(it,e)+10:work(it,e);
+  items.forEach((it,k)=>{ const e=info(S,it.ex)||{};
+    if(it.ss){ // Supersatz: einmal für das Paar rechnen, wenn A dran ist
+      const j=items.findIndex((x,m)=>m!==k&&x.ss===it.ss); if(j>=0&&j<k) return;
+      if(j>k){ const b=items[j], eb=info(S,b.ex)||{};
+        sec+=Math.max(it.sets,b.sets)*(setWork(it,e)+SS_SWITCH+setWork(b,eb)+SS_REST+20)+120; return; } }
+    sec+=it.ex==='cardio'?it.secs+60:e.stretch?it.sets*(e.side?2:1)*(work(it,e)+(e.rest||10)+5)+30:it.sets*(setWork(it,e)+(e.rest||60)+30)+90; });
   return Math.round(sec/60/5)*5;
 }
 
-return {V,STRETCH,order,isFloor,CAT,FOCI,EQUIP,TPL,CORE,MAX_NEW,focusName,focusOf,lastByFocus,suggestFocus,weekCount,info,candidates,generate,slotPats,makeItem,estimate,targetWeight,known};
+return {V,SS_SWITCH,SS_REST,finalize,pairScore,STRETCH,order,isFloor,CAT,FOCI,EQUIP,TPL,CORE,MAX_NEW,focusName,focusOf,lastByFocus,suggestFocus,weekCount,info,candidates,generate,slotPats,makeItem,estimate,targetWeight,known};
 })();
