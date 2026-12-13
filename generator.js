@@ -284,5 +284,5 @@ function estimate(S,items){
   return Math.round(sec/60/5)*5;
 }
 
-return {BANDS,bandName,V,SS_SWITCH,SS_REST,finalize,pairScore,STRETCH,order,isFloor,CAT,FOCI,EQUIP,TPL,CORE,MAX_NEW,focusName,focusOf,lastByFocus,suggestFocus,weekCount,info,candidates,generate,slotPats,makeItem,estimate,targetWeight,known};
+return {BANDS,bandName,V,SS_SWITCH,SS_REST,finalize,pairScore,STRETCH,order,rank,isFloor,CAT,FOCI,EQUIP,TPL,CORE,MAX_NEW,focusName,focusOf,lastByFocus,suggestFocus,weekCount,info,candidates,generate,slotPats,makeItem,estimate,targetWeight,known};
 })();
