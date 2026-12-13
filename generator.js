@@ -275,7 +275,10 @@ function estimate(S,items){
   let sec=0;
   const work=(it,e)=>e.type==='time'?(it.secs||40):Math.max(30,(it.reps||10)*3.5);
   const setWork=(it,e)=>e.side?2*work(it,e)+10:work(it,e);
+  // Dehnen ist ein lockerer Abschlussblock ohne Uhr (0.10.1): pauschal 5 min, egal wie viele Übungen drinstehen
+  if(items.some(it=>(info(S,it.ex)||{}).stretch)) sec+=300;
   items.forEach((it,k)=>{ const e=info(S,it.ex)||{};
+    if(e.stretch) return;
     if(it.ss){ // Supersatz: einmal für das Paar rechnen, wenn A dran ist
       const j=items.findIndex((x,m)=>m!==k&&x.ss===it.ss); if(j>=0&&j<k) return;
       if(j>k){ const b=items[j], eb=info(S,b.ex)||{};

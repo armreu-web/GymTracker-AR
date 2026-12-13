@@ -25,7 +25,7 @@ Einfacher Gym-Tracker fürs iPhone als Web-App (PWA). Handy liegt neben dem Ger�
 
 ## Workout-Generator (ab 0.5)
 - Startscreen schlägt ein Training vor: der Schwerpunkt, der am längsten her ist (Rücken, Beine & Hüfte, Stabilität & Rumpf, Ganzkörper; feste Pläne zählen als Ganzkörper)
-- 7 Übungen à 3 Sätze plus 10 min Cardio, dann 2 Rumpfübungen und 3 Dehnübungen passend zum Schwerpunkt (je 2 × 30 s, gehen nur als Text nach Strava); Rücken- und Beintag haben je einen Drück-Slot
+- 7 Übungen à 3 Sätze plus 10 min Cardio, dann 2 Rumpfübungen und 3 Dehnübungen passend zum Schwerpunkt als Vorschlag im Abschlussblock; Rücken- und Beintag haben je einen Drück-Slot
 - Bodenübungen auf der Matte (Deadbug, Seitstütz, Crunches, Hüftheben, Dehnen im Liegen/Knien) stehen gesammelt am Ende, Dehnen im Stehen ganz zum Schluss
 - Mindestens eine Abs-Übung aus dem BWS-Abs-Workout pro Workout (Kabel-Crunch, Beinheben, Hollow Body Hold, Seitstütz Thread the Needle); zählt nicht gegen das Limit für neue Übungen
 - Bis zu 3 neue Übungen pro Workout mit kurzer Anleitung, Startgewicht bewusst leicht
@@ -62,6 +62,13 @@ Einfacher Gym-Tracker fürs iPhone als Web-App (PWA). Handy liegt neben dem Ger�
 - Supersatz: „Später“ trennt das Paar, der Partner läuft allein weiter. Beim Ersetzen bleibt das Paar nur, wenn der Ersatz die Paarungsregeln erfüllt (z. B. keine zwei Maschinen), sonst wird getrennt
 - Schon erledigte Sätze bleiben beim Ersetzen erhalten, der Ersatz kommt als eigene Übung dahinter
 - Jede Aktion lässt sich 5 s lang rückgängig machen; im ☰-Menü gibt's dieselben Aktionen
+
+## Dehnen als Abschlussblock (ab 0.10.1)
+- Alle Dehnübungen eines Plans oder Vorschlags werden im Training zu **einem** Block „Dehnen zum Abschluss“ ganz am Ende zusammengefasst, auch in festen Plänen (z. B. Zuhause)
+- Keine Einzeluhr, keine Sätze, keine Pausen: die Übungen stehen nur als Gedächtnisstütze drin (mit aufklappbarem „So geht's“), ein Tipp auf „✓ Fertig“ schließt ab. Die Trainingsuhr oben läuft weiter
+- Vor und nach dem Block gibt's keine Pausen-Uhr
+- Strava: keine Sätze, nur eine Zeile „Dehnen (locker): …“ in der Beschreibung; die Zeit steckt in der Gesamtdauer. Zählt nicht bei Sätzen und kg
+- Dauer-Schätzung: pauschal 5 min für den Block
 
 ## Noch nicht drin
 Puls (siehe Spezifikation).
