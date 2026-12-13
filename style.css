@@ -192,3 +192,9 @@ select.inp{appearance:none;-webkit-appearance:none}
 .busy-opt b{font-size:20px}
 .busy-opt span{font-size:15px;color:var(--muted)}
 .busy-opt:disabled{opacity:.45}
+/* Dehnen-Abschlussblock (0.10.1) */
+.stl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.stl li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.stl li>b,.stl summary{min-height:56px;display:flex;align-items:center;font-size:19px}
+.stl summary b{font-weight:700}
+.stl details p{margin:0 0 12px;font-size:16px;line-height:1.4;color:var(--muted)}

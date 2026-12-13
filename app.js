@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='gymtracker.v1';
-const VERSION='0.10.0';
+const VERSION='0.10.1';
 const GEN=window.GTGen;
 
 /* ---------------- state ---------------- */
@@ -82,7 +82,10 @@ const fw=w=>Number(w).toLocaleString('de-DE',{maximumFractionDigits:2});
 const mmss=sec=>{sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};
 const dfmt=t=>new Date(t).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const EX=id=>S.exercises[id]||GEN.CAT[id]||{id,name:'?',type:'weight',step:2.5,rest:60};
+// Dehnen (Armin, 13.12.): ein lockerer Abschlussblock ohne eigene Uhr, Sätze und Pausen. Die Dehnübungen aus Plan
+// bzw. Generator stehen darin nur als Gedächtnisstütze, ein Tipp auf „Fertig“ schließt den Block ab.
+const STRETCH_BLOCK={id:'stretch',name:'Dehnen zum Abschluss',type:'block',stretch:true,rest:0};
+const EX=id=>id==='stretch'?STRETCH_BLOCK:S.exercises[id]||GEN.CAT[id]||{id,name:'?',type:'weight',step:2.5,rest:60};
 const A=()=>S.active;
 const curItem=()=>A()&&A().ex[A().cur];
 
@@ -129,6 +132,7 @@ function isSide(id){ const o=S.exercises[id]; if(o&&o.side!=null) return !!o.sid
 const sideOf=i=>i%2===0?'links':'rechts';
 function targetStr(it,before){
   const e=EX(it.ex);
+  if(e.stretch) return it.block?'locker, ohne Uhr':'locker';
   const sd=it.sides!=null?it.sides:isSide(it.ex), per=it.sides?Math.ceil(it.sets/2):it.sets, js=sd?' je Seite':'';
   if(e.type==='time') return per+' × '+mmss(it.secs||30)+js;
   if(e.type==='band') return per+' × '+(it.reps||10)+js+' · Band '+GEN.bandName(targetBand(it,before));
@@ -194,7 +198,10 @@ function toast(msg,undo){
 function startWorkout(plan){
   const items=plan?plan.items:[];
   S.active={plan:plan?plan.id:null,name:plan?plan.name:'Freies Training',focus:plan&&plan.focus||null,start:Date.now(),cur:0,rest:null,clock:null,
-    ex:items.map(i=>{ const sd=isSide(i.ex); return {ex:i.ex,sets:sd?i.sets*2:i.sets,sides:sd,reps:i.reps,secs:i.secs,weight:i.weight,isNew:!!i.isNew,ss:i.ss||0,done:[],skipped:false,draft:null}; })};
+    ex:items.filter(i=>!EX(i.ex).stretch).map(i=>{ const sd=isSide(i.ex); return {ex:i.ex,sets:sd?i.sets*2:i.sets,sides:sd,reps:i.reps,secs:i.secs,weight:i.weight,isNew:!!i.isNew,ss:i.ss||0,done:[],skipped:false,draft:null}; })};
+  // alle Dehnübungen zu einem Abschlussblock zusammenfassen, der steht immer am Ende
+  const st=items.filter(i=>EX(i.ex).stretch).map(i=>i.ex);
+  if(st.length) S.active.ex.push({ex:'stretch',block:true,list:st,sets:1,sides:false,ss:0,done:[],skipped:false,draft:null});
   view='home'; sheet=S.active.ex.length?null:'swap'; sheetArg='add';
   save(); lockScreen(); render();
 }
@@ -227,6 +234,7 @@ function findNext(from){
 }
 function nextText(i){
   const a=A(); if(i<0) return null; const it=a.ex[i]; const e=EX(it.ex);
+  if(it.block) return {name:e.name,val:'locker',set:'Abschluss'};
   const d=draft(it);
   return {name:e.name+(it.sides?' · '+sideOf(it.done.length):''), val: e.type==='time'?mmss(d.s):e.type==='band'?GEN.bandName(d.b)+' × '+d.r:(e.type==='bodyweight'&&!d.w?d.r+' Wdh.':fw(d.w)+' kg × '+d.r), set:'Satz '+(it.done.length+1)+' von '+Math.max(it.sets,it.done.length+1)};
 }
@@ -292,7 +300,7 @@ function nextAfter(cur,dn){
   }
   if(!done) return {i:cur,sec:e.rest||60};
   const n=a.ex.length;
-  for(let k=1;k<n;k++){ const i=(cur+k)%n; if(!itemDone(a.ex[i])) return {i,sec:e.rest||60}; }
+  for(let k=1;k<n;k++){ const i=(cur+k)%n; if(!itemDone(a.ex[i])) return {i,sec:it.block||a.ex[i].block?0:e.rest||60}; }
   return {i:-1};
 }
 function logSet(value){
@@ -303,7 +311,8 @@ function logSet(value){
   const prevCur=a.cur;
   it.done.push(rec); it.draft=null; a.clock=null;
   const nx=nextAfter(a.cur,it.done.length), nxt=nx.i;
-  if(nxt>=0){
+  if(nxt>=0&&!nx.sec) a.cur=nxt, a.rest=null;  // zum Dehnen gibt's keine Pause-Uhr
+  else if(nxt>=0){
     a.cur=nxt;
     a.rest={end:Date.now()+nx.sec*1000,total:nx.sec*1000,beeped:false}; if(nx.lbl) a.rest.lbl=nx.lbl;
   } else a.rest=null;
@@ -313,12 +322,23 @@ function logSet(value){
   });
   if(nxt<0){ sheet='finish'; render(); }
 }
+// Dehnblock abhaken: kein Satz, nur „erledigt“ mit Zeitpunkt
+function doneStretch(){
+  const a=A(), it=curItem(); if(!it||!it.block) return;
+  const prevCur=a.cur; it.done=[{t:Date.now()}]; it.skipped=false; a.clock=null; a.rest=null;
+  const n=findNext(a.cur); if(n>=0) a.cur=n;
+  save(); render();
+  toast('Dehnen erledigt',()=>{ it.done=[]; a.cur=prevCur; if(sheet==='finish') sheet=null; save(); render(); });
+  if(n<0){ sheet='finish'; render(); }
+}
 function finishWorkout(){
   const a=A();
-  const ex=a.ex.filter(i=>i.done.length).map(i=>({ex:i.ex,sets:i.done.map(s=>s.s!=null?{s:s.s,t:s.t}:s.b!=null?{b:s.b,r:s.r,t:s.t}:{w:s.w,r:s.r,t:s.t})}));
+  const sb=a.ex.find(i=>i.block&&i.done.length);
+  const ex=a.ex.filter(i=>!i.block&&i.done.length).map(i=>({ex:i.ex,sets:i.done.map(s=>s.s!=null?{s:s.s,t:s.t}:s.b!=null?{b:s.b,r:s.r,t:s.t}:{w:s.w,r:s.r,t:s.t})}));
   unlockScreen();
-  if(!ex.length){ S.active=null; sheet=null; save(); render(); toast('Leeres Training verworfen'); return; }
+  if(!ex.length&&!sb){ S.active=null; sheet=null; save(); render(); toast('Leeres Training verworfen'); return; }
   const w={id:uid('w'),plan:a.plan,name:a.name,start:a.start,end:Date.now(),ex,sync:'offen'}; if(a.focus) w.focus=a.focus;
+  if(sb) w.stretch={ex:sb.list,t:sb.done[0].t};
   // manuelles Zielgewicht gilt bis zum nächsten Training dieser Übung, danach zählt das echte Gewicht
   const pl=S.plans.find(p=>p.id===a.plan); if(pl) pl.items.forEach(i=>{ if(ex.some(x=>x.ex===i.ex)) delete i.weight; });
   S.history.push(w); S.active=null; sheet='summary'; sheetArg=w.id; save(); render();
@@ -348,11 +368,12 @@ let keepScroll=false;
 
 function genList(g,interactive){
   return `<ul class="exl gl${interactive?' ia':''}">${g.items.map((i,k)=>{const e=EX(i.ex);
-    const ssA=i.ss&&g.items.findIndex(x=>x.ss===i.ss)===k, ssh=ssA?`<li class="ssh"><span>⇄ Supersatz ${i.ss} · abwechselnd</span></li>`:'';
+    const ssA=i.ss&&g.items.findIndex(x=>x.ss===i.ss)===k, ssh=ssA?`<li class="ssh"><span>⇄ Supersatz ${i.ss} · abwechselnd</span></li>`:
+      e.stretch&&g.items.findIndex(x=>EX(x.ex).stretch)===k?`<li class="ssh"><span>Dehnen zum Abschluss · locker, ohne Uhr</span></li>`:'';
     return ssh+genLi(i,k,e,interactive);}).join('')}</ul>`;
 }
 function genLi(i,k,e,interactive){ const cls=i.ss?' class="ss"':'';
-    const val=esc(targetStr(i));
+    const val=e.stretch?'':esc(targetStr(i));
     const nm=`${esc(e.name)}${i.isNew?' <span class="badge new">neu</span>':''}`;
     if(interactive){ const how=i.isNew&&GEN.CAT[i.ex]&&GEN.CAT[i.ex].how?`<span class="how">${esc(GEN.CAT[i.ex].how)}</span>`:'';
       const inner=`<span class="gn"><b>${esc(e.name)}</b>${i.isNew?'<span class="badge new">neu</span>':''}${how}</span><span class="num">${val}${i.ex!=='cardio'?' ›':''}</span>`;
@@ -433,6 +454,7 @@ function vWorkout(){
       <div class="grow"><b>${esc(a.name)}</b><span class="clock num" id="elapsed">0:00</span></div>
       <button class="btn sm" data-a="sheet" data-v="finish">Beenden</button></header>`;
   if(!it) return head+`<main class="scroll pad"><h2>Los geht's</h2><p class="note">Füg eine Übung hinzu.</p><button class="btn primary block" data-a="sheet" data-v="swap" data-arg="add">Übung hinzufügen</button></main>`;
+  if(it.block) return head+vStretch(it);
   const e=EX(it.ex), d=draft(it), n=Math.max(it.sets,it.done.length+1), idx=it.done.length;
   const l=lastSets(it.ex,a.start);
   let big, mainBtn;
@@ -493,6 +515,23 @@ function vWorkout(){
   </footer>`;
 }
 
+// Abschlussblock Dehnen: Gesamtuhr läuft oben weiter, sonst keine Uhr, keine Sätze
+function vStretch(it){
+  const a=A(), fin=it.done.length>0;
+  const how=id=>GEN.CAT[id]&&GEN.CAT[id].how;
+  return `<main class="scroll pad">
+    <section class="ex-h"><h2>Dehnen zum Abschluss</h2>
+      <span class="sub">Locker und ohne Uhr, so wie es dir guttut${fin?' · <span style="color:var(--good)">fertig</span>':''}</span></section>
+    <p class="note">Vorschlag für heute (Tipp für „So geht's“):</p>
+    <ul class="stl">${it.list.map(id=>`<li>${how(id)?`<details><summary><b>${esc(EX(id).name)}</b></summary><p>${esc(how(id))}</p></details>`:`<b>${esc(EX(id).name)}</b>`}</li>`).join('')}</ul>
+    <p class="note">Die Trainingszeit oben läuft weiter. Wenn du durch bist: Fertig tippen.</p>
+  </main>
+  <footer class="dock pad">
+    <button class="btn icon" data-a="prev" aria-label="Vorherige Übung" ${a.cur===0?'disabled':''}>‹</button>
+    ${fin?`<button class="done-btn" data-a="sheet" data-v="finish">Training beenden</button>`:`<button class="done-btn" data-a="stretch-done">✓ Fertig</button>`}
+    <button class="btn icon" data-a="next" aria-label="Nächste Übung" ${a.cur>=a.ex.length-1?'disabled':''}>›</button>
+  </footer>`;
+}
 // Beim letzten Satz schon die nächste Übung zeigen, damit man rechtzeitig zum Gerät kann
 function upNext(it,idx,n){
   const a=A(), ss=partnerOf(a.cur)>=0&&!itemDone(a.ex[partnerOf(a.cur)]);
@@ -637,8 +676,8 @@ function vSheet(){
   }
   if(sheet==='exlist'&&a){
     const it=curItem();
-    return wrap('Übungen',`<div class="list">${a.ex.map((x,i)=>{const e=EX(x.ex);return `<button class="pick${i===a.cur?' on':''}${itemDone(x)&&!x.skipped?' okd':''}" data-a="goto" data-i="${i}"><span><b>${x.ss&&a.ex.some((y,k)=>k!==i&&y.ss===x.ss)?'<span class="ssb">⇄'+x.ss+'</span> ':''}${esc(e.name)}</b><br><span class="note num">${esc(targetStr(x,a.start))}</span></span><span class="r num">${x.skipped?'übersprungen':x.done.length+'/'+x.sets+(itemDone(x)?' ✓':'')}</span></button>`}).join('')}</div>
-      ${it?`<h3 class="lbl">Aktuelle Übung: ${esc(EX(it.ex).name)}</h3>
+    return wrap('Übungen',`<div class="list">${a.ex.map((x,i)=>{const e=EX(x.ex);return `<button class="pick${i===a.cur?' on':''}${itemDone(x)&&!x.skipped?' okd':''}" data-a="goto" data-i="${i}"><span><b>${x.ss&&a.ex.some((y,k)=>k!==i&&y.ss===x.ss)?'<span class="ssb">⇄'+x.ss+'</span> ':''}${esc(e.name)}</b><br><span class="note num">${esc(targetStr(x,a.start))}</span></span><span class="r num">${x.skipped?'übersprungen':x.block?(x.done.length?'✓':'offen'):x.done.length+'/'+x.sets+(itemDone(x)?' ✓':'')}</span></button>`}).join('')}</div>
+      ${it&&!it.block?`<h3 class="lbl">Aktuelle Übung: ${esc(EX(it.ex).name)}</h3>
       <div class="grid2"><button class="btn sm" data-a="add-set">+ Satz</button><button class="btn sm" data-a="later" ${otherOpen()?'':'disabled'}>Später</button><button class="btn sm" data-a="sheet" data-v="replace">Ersetzen</button><button class="btn sm" data-a="skip">Überspringen</button></div>
       ${partnerOf(a.cur)>=0?`<button class="btn block" data-a="ss-split">⇄ Supersatz trennen</button>`:''}`:''}
       <button class="btn block" data-a="sheet" data-v="swap" data-arg="add">+ Übung hinzufügen</button>`);
@@ -674,8 +713,8 @@ function vSheet(){
       <div class="list">${lib.map(e=>`<button class="pick" data-a="pick-ex" data-id="${esc(e.id)}"><b>${esc(e.name)}</b><span class="r">${e.type==='time'?'Zeit':e.type==='bodyweight'?'Eigengew.':e.type==='band'?'Band':''}</span></button>`).join('')}</div>`);
   }
   if(sheet==='finish'&&a){
-    const st=stats({start:a.start,ex:a.ex.map(x=>({sets:x.done}))});
-    const open=a.ex.reduce((n,x)=>n+(x.skipped?0:Math.max(0,x.sets-x.done.length)),0);
+    const st=stats({start:a.start,ex:a.ex.filter(x=>!x.block).map(x=>({sets:x.done}))});
+    const open=a.ex.reduce((n,x)=>n+(x.skipped||x.block?0:Math.max(0,x.sets-x.done.length)),0);
     return wrap(open?'Training beenden?':'Alles erledigt 💪',`<div class="stats"><div class="stat"><span class="lbl">Dauer</span><span class="num">${st.dur}′</span></div><div class="stat"><span class="lbl">Sätze</span><span class="num">${st.sets}</span></div><div class="stat"><span class="lbl">kg bewegt</span><span class="num">${fw(Math.round(st.vol))}</span></div></div>
       ${open?`<p class="note">${open} geplante Sätze sind noch offen, die werden nicht gespeichert.</p>`:''}
       <button class="btn good block" data-a="finish">Speichern &amp; beenden</button>
@@ -686,7 +725,7 @@ function vSheet(){
     const w=S.history.find(h=>h.id===sheetArg); if(!w) return '';
     const st=stats(w);
     return wrap(sheet==='summary'?'Stark. Gespeichert.':dfmt(w.start)+' · '+(w.name||planName(w.plan)),`<div class="stats"><div class="stat"><span class="lbl">Dauer</span><span class="num">${st.dur}′</span></div><div class="stat"><span class="lbl">Sätze</span><span class="num">${st.sets}</span></div><div class="stat"><span class="lbl">kg bewegt</span><span class="num">${fw(Math.round(st.vol))}</span></div></div>
-      <ul class="exl">${w.ex.map(e=>`<li><span>${esc(EX(e.ex).name)}</span><span>${esc(setsLine(e.ex,e.sets))}</span></li>`).join('')}</ul>
+      <ul class="exl">${w.ex.map(e=>`<li><span>${esc(EX(e.ex).name)}</span><span>${esc(setsLine(e.ex,e.sets))}</span></li>`).join('')}${w.stretch?'<li><span>Dehnen zum Abschluss</span><span>locker ✓</span></li>':''}</ul>
       ${w.source==='strava'?'<p class="note">Aus deiner Strava-Historie übernommen.</p>':vUpload(w)}
       ${sheet==='hist'?`<button class="btn ${confirmKey==='delhist'?'danger':'ghost'} block" data-a="del-hist">${confirmKey==='delhist'?'Wirklich löschen?':'Training löschen'}</button>`:''}
       <button class="btn primary block" data-a="close">Fertig</button>`);
@@ -762,6 +801,7 @@ document.addEventListener('click',ev=>{
     case 'goto': readInputs(); a.cur=+b.dataset.i; a.clock=null; sheet=null; save(); render(); break;
     case 'log': readInputs(); logSet(); break;
     case 'log-target': logSet(); break;
+    case 'stretch-done': doneStretch(); break;
     case 'clock-start': a.clock={start:Date.now(),beeped:false}; save(); render(); break;
     case 'clock-stop': { const sec=Math.round((Date.now()-a.clock.start)/1000); logSet(Math.max(1,sec)); break; }
     case 'add-set': { const it=curItem(); it.sets+=it.sides?2:1; it.skipped=false; sheet=null; save(); render(); toast(it.sides?'Satz je Seite angehängt':'Satz angehängt'); break; }

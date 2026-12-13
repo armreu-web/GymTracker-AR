@@ -74,6 +74,8 @@ function build(w,exOf){
       sets.push(o);
     });
   });
+  // Dehnblock (ab 0.10.1): nur eine Zeile in der Beschreibung, keine Sätze, Dauer steckt in elapsed_time
+  if(w.stretch) lines.push('Dehnen (locker): '+(w.stretch.ex||[]).map(id=>exOf(id).name).join(', '));
   const tz=-new Date(w.start).getTimezoneOffset()*60;
   const json={version:'1.0',start_time:new Date(w.start).toISOString(),utc_offset:tz,
     elapsed_time:Math.max(60,Math.round((w.end-w.start)/1000)),creator:{name:'GymTracker'},sets};
