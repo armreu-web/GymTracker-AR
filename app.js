@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='gymtracker.v1';
-const VERSION='0.9.0';
+const VERSION='0.9.1';
 const GEN=window.GTGen;
 
 /* ---------------- state ---------------- */

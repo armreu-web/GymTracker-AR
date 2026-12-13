@@ -145,6 +145,8 @@ const SS_MAX=3, SS_SWITCH=20, SS_REST=75;
 const REGION={press_h:'push',press_v:'push',raise:'push',vpull:'pull',hpull:'pull',scap:'pull',
   knee:'legs',single:'legs',ham:'legs',hipext:'legs',calf:'legs',hinge:'legs',balance:'legs',
   antirot:'core',abs:'core',flex:'core',antiext:'core',lat:'core'};
+// einzelne Paare, die im Studio nicht klappen und die keine allgemeine Regel abdeckt: ['id1','id2']
+const NOPAIR=[];
 const regionOf=e=>REGION[(e.pats||[])[0]]||'';
 // passt das Paar? Nur Geräte/Stehen (keine Matte, kein Cardio, kein Dehnen), Kreuzheben immer allein,
 // höchstens eine Übung mit LWS-Last, verschiedene Regionen, nicht zweimal an der Stange hängen
@@ -155,6 +157,11 @@ function pairScore(a,b){
   const ra=regionOf(a), rb=regionOf(b);
   if(ra===rb) return 0;
   if((a.eq||[]).includes('bar')&&(b.eq||[]).includes('bar')) return 0;
+  // nie zwei feste Maschinen (inkl. Multipresse) in einem Paar (Armin, 13.12.: Beinpresse + Brustpresse ging im Studio
+  // nicht): zwei Geräte blockieren, je Sitz/Polster einstellen, Laufweg. Maschine + Kabel/Kurzhantel geht weiter.
+  const fixed=e=>(e.eq||[]).some(q=>q==='machine'||q==='smith');
+  if(fixed(a)&&fixed(b)) return 0;
+  if(NOPAIR.some(([x,y])=>(a.id===x&&b.id===y)||(a.id===y&&b.id===x))) return 0;
   const rs=[ra,rb].sort().join('+');
   let sc=rs==='pull+push'?3:(rs.includes('legs')&&!rs.includes('core'))?2:1;
   const same=(a.eq||[]).find(q=>(b.eq||[]).includes(q));
@@ -176,7 +183,7 @@ function finalize(S,items){
     const j=partner[i]; placed.add(j); k++; it.ss=k; list[j].ss=k; out.push(it,list[j]); });
   return out;
 }
-const V=6; // Version des gespeicherten Vorschlags: höher = alte Vorschläge werden neu erzeugt
+const V=7; // Version des gespeicherten Vorschlags: höher = alte Vorschläge werden neu erzeugt
 const DAY=86400000;
 
 const focusName=id=>(FOCI.find(f=>f.id===id)||{name:'Training'}).name;
