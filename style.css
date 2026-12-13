@@ -186,3 +186,9 @@ select.inp{appearance:none;-webkit-appearance:none}
 .today .exl li.ss{border-left-color:rgba(255,255,255,.7)}
 .ex-h .ssline{font-size:17px;font-weight:700;color:var(--accent)}
 .ssb{color:var(--accent);font-weight:800}
+/* Gerät besetzt (0.10): großer Knopf direkt in der Übungsansicht, im Studio mit einem Tipp erreichbar */
+.busy-btn{align-self:flex-start;min-height:48px;padding:0 16px;margin-top:4px;border-radius:12px;border:1px dashed var(--line);background:var(--raise);color:var(--fg);font-size:16px;font-weight:700}
+.busy-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:72px;padding:12px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:left}
+.busy-opt b{font-size:20px}
+.busy-opt span{font-size:15px;color:var(--muted)}
+.busy-opt:disabled{opacity:.45}

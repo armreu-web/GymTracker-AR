@@ -41,7 +41,7 @@ Einfacher Gym-Tracker fürs iPhone als Web-App (PWA). Handy liegt neben dem Ger�
 - Generator bildet bis zu 3 Paare aus Geräte-/Steh-Übungen, die abwechselnd laufen: A → 20 s Wechsel → B → 75 s Pause → A …
 - Paarungsregeln: verschiedene Regionen (Zug + Druck am liebsten, sonst Beine + Oberkörper, Rumpf im Stehen wie Pallof dazu), bevorzugt an einer Station (beide Kabelzug oder beide Kurzhanteln)
 - Nie im Paar: Kreuzheben, zwei Übungen mit LWS-Last, zwei feste Maschinen (inkl. Multipresse, ab 0.9.1), Matte, Cardio, Dehnen, zweimal Hängen an der Stange; einzelne Ausnahmen in `NOPAIR` (generator.js)
-- Im Training: Zeile „⇄ Supersatz 1 · A“, „Danach“ zeigt die Partnerübung; Gerät besetzt → ☰ → „Supersatz trennen“
+- Im Training: Zeile „⇄ Supersatz 1 · A“, „Danach“ zeigt die Partnerübung; Gerät besetzt → „Besetzt?“ (ab 0.10) oder ☰ → „Supersatz trennen“
 - Schalter unter ⚙︎ → Workout-Generator → Supersätze (Standard an); feste Pläne bleiben unverändert
 - Grundlage: Zhang/Weakley 2025 (Sports Medicine), Meta-Analyse: ~1/3 kürzer, gleiches Volumen, gleiche Kraft und Hypertrophie, fühlt sich härter an
 
@@ -53,6 +53,15 @@ Einfacher Gym-Tracker fürs iPhone als Web-App (PWA). Handy liegt neben dem Ger�
 - Körpergewicht-Übungen zuhause zeigen nur Wdh. (kein Zusatzgewicht); „So geht's“ ist bei Heimübungen immer aufklappbar
 - Läuft nicht in der Studio-Rotation mit und verschiebt den Generator-Schwerpunkt nicht, zählt aber für „3 Einheiten pro Woche“
 - Heimübungen tauchen nie im Generator auf; Liegestütz und Kniebeuge haben (noch) keinen Strava-Typ und landen nur in der Beschreibung
+
+## Gerät besetzt (ab 0.10)
+- Unter dem Übungsnamen steht „Besetzt? Später oder ersetzen“, ein Tipp öffnet drei große Knöpfe:
+  - **Später machen:** Übung rutscht ans Ende ihres Blocks (Geräte vor Matte vor Dehnen), weiter geht's mit der nächsten offenen
+  - **Ersetzen:** bis zu 4 Alternativen mit gleichem Bewegungsmuster aus dem Katalog (bekannte zuerst, mit letzten Werten), darunter „Alle Übungen“
+  - **Überspringen:** wie bisher
+- Supersatz: „Später“ trennt das Paar, der Partner läuft allein weiter. Beim Ersetzen bleibt das Paar nur, wenn der Ersatz die Paarungsregeln erfüllt (z. B. keine zwei Maschinen), sonst wird getrennt
+- Schon erledigte Sätze bleiben beim Ersetzen erhalten, der Ersatz kommt als eigene Übung dahinter
+- Jede Aktion lässt sich 5 s lang rückgängig machen; im ☰-Menü gibt's dieselben Aktionen
 
 ## Noch nicht drin
 Puls (siehe Spezifikation).

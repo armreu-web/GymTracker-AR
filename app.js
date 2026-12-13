@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='gymtracker.v1';
-const VERSION='0.9.1';
+const VERSION='0.10.0';
 const GEN=window.GTGen;
 
 /* ---------------- state ---------------- */
@@ -234,6 +234,53 @@ function nextText(i){
 // Partner im Paar (gleiche ss-Nummer), -1 wenn keiner. A = der erste des Paars in der Liste.
 function partnerOf(i){ const a=A(), it=a.ex[i]; if(!it||!it.ss) return -1; return a.ex.findIndex((x,k)=>k!==i&&x.ss===it.ss); }
 function isSsA(i){ const a=A(), p=partnerOf(i); return p>=0&&i<p; }
+/* ---------------- Gerät besetzt (0.10): später machen, ersetzen ---------------- */
+// Zustand vorher merken, damit "Rückgängig" alles zurückdreht (Reihenfolge, Paare, aktuelle Übung)
+function snapWorkout(){ const a=A(), s=JSON.stringify({ex:a.ex,cur:a.cur});
+  return ()=>{ if(A()!==a) return; const o=JSON.parse(s); a.ex=o.ex; a.cur=o.cur; a.clock=null; save(); render(); }; }
+function isHomeWorkout(){ const a=A(); return a.focus==='home'||!!(S.plans.find(p=>p.id===a.plan)||{}).home; }
+// Gibt es außer der aktuellen noch eine offene Übung?
+function otherOpen(){ const a=A(); return a.ex.some((x,i)=>i!==a.cur&&!itemDone(x)); }
+// Paar auflösen, falls die Übung in einem steckt. true, wenn getrennt wurde.
+function splitPair(i){ const a=A(), p=partnerOf(i); if(p<0) return false; a.ex[i].ss=0; a.ex[p].ss=0; return true; }
+// Später machen: Übung ans Ende ihres Blocks (Geräte vor Matte vor Dehnen), weiter mit der nächsten offenen
+function doLater(){
+  const a=A(), from=a.cur, it=a.ex[from], undo=snapWorkout();
+  const split=splitPair(from);
+  a.ex.splice(from,1);
+  const r=GEN.rank(it); let at=0;
+  a.ex.forEach((x,k)=>{ if(GEN.rank(x)<=r) at=k+1; });
+  a.ex.splice(at,0,it);
+  // nächste offene Übung ab der alten Position (dort steht jetzt die bisher nächste)
+  const n=a.ex.length; let nx=-1;
+  for(let k=0;k<n;k++){ const i=(from+k)%n; if(a.ex[i]!==it&&!itemDone(a.ex[i])){ nx=i; break; } }
+  a.cur=nx>=0?nx:a.ex.indexOf(it); a.clock=null; sheet=null; save(); render();
+  toast(split?'Später, Supersatz getrennt':'Kommt später dran',undo);
+}
+// passende Alternativen: gleiches Bewegungsmuster, bekannte Übungen zuerst, dann zuletzt gemachte
+function altsFor(exId){
+  const a=A(), c=GEN.CAT[exId]; if(!c||!c.pats) return [];
+  const used=new Set(a.ex.map(x=>x.ex)), k=GEN.known(S), pats=c.pats;
+  const list=isHomeWorkout()
+    ? Object.values(GEN.CAT).filter(e=>e.home&&!used.has(e.id)&&e.pats.some(q=>pats.includes(q))).map(e=>({e:GEN.info(S,e.id),isNew:!k.has(e.id),last:0}))
+    : GEN.candidates(S,pats,[...used]);
+  return list.sort((x,y)=>((x.e.pats[0]===pats[0]?0:1)-(y.e.pats[0]===pats[0]?0:1))||(x.isNew-y.isNew)||(y.last-x.last)||x.e.name.localeCompare(y.e.name,'de'));
+}
+// Aktuelle Übung ersetzen. Schon erledigte Sätze bleiben als eigene Übung stehen, der Ersatz kommt direkt dahinter.
+// Im Supersatz bleibt das Paar nur, wenn der Ersatz nach den Generator-Regeln zum Partner passt.
+function replaceCurrent(id){
+  const a=A(), i=a.cur, old=a.ex[i], undo=snapWorkout();
+  adoptEx(id);
+  const e=GEN.info(S,id)||EX(id), mk=GEN.CAT[id]?GEN.makeItem(S,e,!GEN.known(S).has(id),-1):{sets:old.sides?Math.ceil(old.sets/2):old.sets,reps:e.type==='time'?0:(old.reps||10),secs:e.type==='time'?(old.secs||45):0};
+  const sd=isSide(id);
+  const nu={ex:id,sets:sd?mk.sets*2:mk.sets,sides:sd,reps:mk.reps,secs:mk.secs,weight:mk.weight,isNew:!!mk.isNew,ss:0,done:[],skipped:false,draft:null};
+  const p=partnerOf(i); let split=false;
+  if(p>=0){ const pe=GEN.info(S,a.ex[p].ex); if(pe&&e.pats&&GEN.pairScore(e,pe)>0) nu.ss=old.ss; else split=splitPair(i); }
+  if(old.done.length){ old.sets=old.done.length; old.skipped=false; old.ss=0; a.ex.splice(i+1,0,nu); a.cur=i+1; }
+  else a.ex[i]=nu;
+  a.clock=null; sheet=null; save(); render();
+  toast(EX(id).name+(split?', Supersatz getrennt':' statt '+EX(old.ex).name),undo);
+}
 // Wohin geht's, wenn die aktuelle Übung dn erledigte Sätze hat? {i, sec, lbl}
 function nextAfter(cur,dn){
   const a=A(), it=a.ex[cur], e=EX(it.ex), done=it.skipped||dn>=it.sets;
@@ -432,6 +479,7 @@ function vWorkout(){
       <span class="sub">${it.sides&&idx<n?`<b class="side">${sideOf(idx)}</b> · `:''}Satz <b class="num">${Math.min(idx+1,n)}</b> von <b class="num">${n}</b> · Vorgabe <b class="num">${esc(targetStr(it,a.start))}</b>${itemDone(it)&&!it.skipped?' · <span style="color:var(--good)">fertig</span>':''}${it.skipped?' · übersprungen':''}</span>
       ${partnerOf(a.cur)>=0?`<span class="ssline">⇄ Supersatz ${it.ss} · ${isSsA(a.cur)?'A':'B'} · im Wechsel mit ${esc(EX(a.ex[partnerOf(a.cur)].ex).name)}</span>`:''}
       ${e.note?`<p class="ex-note">${esc(e.note)}</p>`:''}
+      ${!itemDone(it)?`<button class="busy-btn" data-a="sheet" data-v="busy">Besetzt? Später oder ersetzen</button>`:''}
       ${(it.isNew||e.stretch||e.home)&&GEN.CAT[it.ex]&&GEN.CAT[it.ex].how?`<details class="howbox"><summary>${e.stretch?'Dehnen':e.home&&!it.isNew?'Zuhause':'Neu für dich'} · So geht's</summary><p>${esc(GEN.CAT[it.ex].how)}</p></details>`:''}</section>
     ${big}
     <div class="setdots">${dots.join('')}</div>
@@ -591,9 +639,22 @@ function vSheet(){
     const it=curItem();
     return wrap('Übungen',`<div class="list">${a.ex.map((x,i)=>{const e=EX(x.ex);return `<button class="pick${i===a.cur?' on':''}${itemDone(x)&&!x.skipped?' okd':''}" data-a="goto" data-i="${i}"><span><b>${x.ss&&a.ex.some((y,k)=>k!==i&&y.ss===x.ss)?'<span class="ssb">⇄'+x.ss+'</span> ':''}${esc(e.name)}</b><br><span class="note num">${esc(targetStr(x,a.start))}</span></span><span class="r num">${x.skipped?'übersprungen':x.done.length+'/'+x.sets+(itemDone(x)?' ✓':'')}</span></button>`}).join('')}</div>
       ${it?`<h3 class="lbl">Aktuelle Übung: ${esc(EX(it.ex).name)}</h3>
-      <div class="grid3"><button class="btn sm" data-a="add-set">+ Satz</button><button class="btn sm" data-a="skip">Überspringen</button><button class="btn sm" data-a="sheet" data-v="swap" data-arg="swap">Tauschen</button></div>
-      ${partnerOf(a.cur)>=0?`<button class="btn block" data-a="ss-split">⇄ Supersatz trennen (Gerät besetzt)</button>`:''}`:''}
+      <div class="grid2"><button class="btn sm" data-a="add-set">+ Satz</button><button class="btn sm" data-a="later" ${otherOpen()?'':'disabled'}>Später</button><button class="btn sm" data-a="sheet" data-v="replace">Ersetzen</button><button class="btn sm" data-a="skip">Überspringen</button></div>
+      ${partnerOf(a.cur)>=0?`<button class="btn block" data-a="ss-split">⇄ Supersatz trennen</button>`:''}`:''}
       <button class="btn block" data-a="sheet" data-v="swap" data-arg="add">+ Übung hinzufügen</button>`);
+  }
+  if(sheet==='busy'&&a&&curItem()){
+    const it=curItem(), pa=partnerOf(a.cur), lat=otherOpen();
+    return wrap('Besetzt?',`<p class="note"><b style="color:var(--fg)">${esc(EX(it.ex).name)}</b>${pa>=0?` ist im Supersatz mit ${esc(EX(a.ex[pa].ex).name)}.`:''}</p>
+      <button class="busy-opt" data-a="later" ${lat?'':'disabled'}><b>⏭ Später machen</b><span>${lat?'Rutscht ans Ende'+(it.ex!=='cardio'&&!GEN.isFloor(it.ex)?' der Geräteübungen':'')+(pa>=0?', Supersatz wird getrennt':''):'Ist schon die letzte offene Übung'}</span></button>
+      <button class="busy-opt" data-a="sheet" data-v="replace"><b>↺ Ersetzen</b><span>Passende Alternative wählen</span></button>
+      <button class="busy-opt" data-a="skip"><b>✕ Überspringen</b><span>Heute ganz weglassen</span></button>`);
+  }
+  if(sheet==='replace'&&a&&curItem()){
+    const it=curItem(), alts=altsFor(it.ex).slice(0,4);
+    return wrap('Ersetzen',`<p class="note">Statt <b style="color:var(--fg)">${esc(EX(it.ex).name)}</b>, gleiches Bewegungsmuster:</p>
+      <div class="list">${alts.map(x=>{ const l=lastSets(x.e.id,a.start); return `<button class="pick" data-a="rep-pick" data-id="${esc(x.e.id)}"><span><b>${esc(x.e.name)}</b><br><span class="note num">${l?'Zuletzt '+esc(setsLine(x.e.id,l.sets)):x.isNew&&x.e.how?esc(x.e.how):'Noch keine Vorwerte'}</span></span><span class="r">${x.isNew?'<span class="badge new">neu</span>':''}</span></button>`; }).join('')||'<p class="note">Keine passende Alternative im Katalog.</p>'}</div>
+      <button class="btn block" data-a="sheet" data-v="swap" data-arg="swap">Alle Übungen</button>`);
   }
   if(sheet==='genswap'&&S.gen&&S.gen.items[genSwap]){
     const g=S.gen, cur=g.items[genSwap], ce=EX(cur.ex);
@@ -707,6 +768,8 @@ document.addEventListener('click',ev=>{
     case 'skip': { const it=curItem(), from=a.cur; it.skipped=true; const n=findNext(a.cur); if(n>=0) a.cur=n; sheet=null; save(); render();
       toast('Übersprungen',()=>{ it.skipped=false; a.cur=from; save(); render(); }); if(n<0){ sheet='finish'; render(); } break; }
     case 'pick-ex': pickExercise(b.dataset.id); break;
+    case 'later': readInputs(); doLater(); break;
+    case 'rep-pick': readInputs(); replaceCurrent(b.dataset.id); break;
     case 'ss-split': { const p=partnerOf(a.cur), it=curItem(), q=a.ex[p], n=it.ss; it.ss=0; q.ss=0; sheet=null; save(); render();
       toast('Supersatz getrennt',()=>{ it.ss=n; q.ss=n; save(); render(); }); break; }
     case 'rest-add': a.rest.end=Math.max(Date.now()+1000,a.rest.end+ +b.dataset.v*1000); a.rest.total=Math.max(a.rest.total,a.rest.end-Date.now()); a.rest.beeped=false; a.rest.cd=null; restEl.dataset.k=''; save(); tick(); break;
@@ -754,10 +817,8 @@ function pickExercise(id){
     sheet=null; save(); render(); return;
   }
   if(!a) return;
-  if(sheetArg==='swap'){
-    const it=curItem(); it.ex=id; it.done=[]; it.draft=null; it.skipped=false;
-    if(EX(id).type==='time'&&!it.secs) it.secs=45; if(EX(id).type!=='time'&&!it.reps) it.reps=10;
-  } else {
+  if(sheetArg==='swap'){ replaceCurrent(id); return; }
+  else {
     const e=EX(id); a.ex.push({ex:id,sets:3,reps:e.type==='time'?0:10,secs:e.type==='time'?45:0,done:[],skipped:false,draft:null}); a.cur=a.ex.length-1;
   }
   a.clock=null; sheet=null; save(); render();
