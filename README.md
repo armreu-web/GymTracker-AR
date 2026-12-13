@@ -40,7 +40,7 @@ Einfacher Gym-Tracker fürs iPhone als Web-App (PWA). Handy liegt neben dem Ger�
 ## Supersätze (ab 0.8)
 - Generator bildet bis zu 3 Paare aus Geräte-/Steh-Übungen, die abwechselnd laufen: A → 20 s Wechsel → B → 75 s Pause → A …
 - Paarungsregeln: verschiedene Regionen (Zug + Druck am liebsten, sonst Beine + Oberkörper, Rumpf im Stehen wie Pallof dazu), bevorzugt an einer Station (beide Kabelzug oder beide Kurzhanteln)
-- Nie im Paar: Kreuzheben, zwei Übungen mit LWS-Last, Matte, Cardio, Dehnen, zweimal Hängen an der Stange
+- Nie im Paar: Kreuzheben, zwei Übungen mit LWS-Last, zwei feste Maschinen (inkl. Multipresse, ab 0.9.1), Matte, Cardio, Dehnen, zweimal Hängen an der Stange; einzelne Ausnahmen in `NOPAIR` (generator.js)
 - Im Training: Zeile „⇄ Supersatz 1 · A“, „Danach“ zeigt die Partnerübung; Gerät besetzt → ☰ → „Supersatz trennen“
 - Schalter unter ⚙︎ → Workout-Generator → Supersätze (Standard an); feste Pläne bleiben unverändert
 - Grundlage: Zhang/Weakley 2025 (Sports Medicine), Meta-Analyse: ~1/3 kürzer, gleiches Volumen, gleiche Kraft und Hypertrophie, fühlt sich härter an
