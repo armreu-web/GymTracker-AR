@@ -198,3 +198,31 @@ select.inp{appearance:none;-webkit-appearance:none}
 .stl li>b,.stl summary{min-height:56px;display:flex;align-items:center;font-size:19px}
 .stl summary b{font-weight:700}
 .stl details p{margin:0 0 12px;font-size:16px;line-height:1.4;color:var(--muted)}
+
+/* Spinning */
+.spinprof{display:block;flex-shrink:0;width:100%;height:56px;border-radius:8px;background:var(--raise)}
+.card.spin .spinprof{height:36px}
+.zleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.zleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.spinblk li span:last-child{color:var(--muted)}
+.spinblk li > span:first-child .note{white-space:normal}
+.btn.spinpl{min-height:84px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;text-decoration:none;color:var(--fg);background:#1db954;color:#000}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid4 .field{display:flex;flex-direction:column;gap:4px}
+.grid4 .inp{width:100%;text-align:center}
+.spintop{padding-block:10px 0;display:flex;flex-direction:column;gap:6px}
+.spinmain{align-items:center;text-align:center;gap:12px;justify-content:center}
+.spinmain.paused{opacity:.45}
+.spos{font-size:24px;font-weight:800;letter-spacing:.04em}
+.spos.stand{color:var(--warn)}
+.spos small{display:block;font-size:18px;font-weight:600;letter-spacing:0;color:var(--muted);margin-top:2px}
+.srpm{font-size:92px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.srpm span{display:block;font-size:16px;letter-spacing:.1em;color:var(--muted);margin-top:4px}
+.sinfo{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.zone{padding:8px 14px;border-radius:12px;font-size:22px;font-weight:800;color:#0e1113}
+.res{font-size:20px}
+.sleft{font-size:72px;font-weight:800;line-height:1}
+.cue{margin:0;font-size:18px;color:var(--fg);max-width:30ch}
+.snext{font-size:15px;color:var(--muted)}
+.snext b{color:var(--fg)}
+.spin-done{justify-content:center;text-align:center}

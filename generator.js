@@ -191,7 +191,7 @@ const focusName=id=>(FOCI.find(f=>f.id===id)||{name:'Training'}).name;
 function focusOf(h){ if(h.focus) return h.focus; const m=/^gen:(\w+)/.exec(h.plan||''); return m?m[1]:'ganz'; }
 function lastByFocus(S){ const t={}; FOCI.forEach(f=>t[f.id]=0); S.history.forEach(h=>{ const f=focusOf(h); if(f in t&&h.start>t[f]) t[f]=h.start; }); return t; }
 function suggestFocus(S){ const t=lastByFocus(S); return FOCI.slice().sort((a,b)=>t[a.id]-t[b.id])[0].id; }
-function weekCount(S,now){ const d=new Date(now||Date.now()); const wd=(d.getDay()+6)%7; d.setHours(0,0,0,0); const mon=d.getTime()-wd*DAY; return S.history.filter(h=>h.start>=mon).length; }
+function weekCount(S,now){ const d=new Date(now||Date.now()); const wd=(d.getDay()+6)%7; d.setHours(0,0,0,0); const mon=d.getTime()-wd*DAY; return S.history.filter(h=>h.start>=mon).length+(S.rides||[]).filter(r=>r.start>=mon).length; }
 
 // Katalogeintrag + deine eigenen Einstellungen (Name, Schritt, Pause, Obergrenze) aus S.exercises
 function info(S,id){ const c=CAT[id], o=S.exercises[id]; if(!c) return o||null; if(!o) return c;

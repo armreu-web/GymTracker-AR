@@ -1,8 +1,9 @@
 (function(){
 'use strict';
 const KEY='gymtracker.v1';
-const VERSION='0.10.1';
+const VERSION='0.11.0';
 const GEN=window.GTGen;
+const SP=window.GTSpin;
 
 /* ---------------- state ---------------- */
 let S=null;
@@ -180,7 +181,7 @@ function beep(kind){
   try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){}
 }
 async function lockScreen(){
-  try{ if(A()&&'wakeLock' in navigator&&!wake){ wake=await navigator.wakeLock.request('screen'); wake.addEventListener('release',()=>{wake=null;}); } }catch(e){}
+  try{ if((A()||S.spin)&&'wakeLock' in navigator&&!wake){ wake=await navigator.wakeLock.request('screen'); wake.addEventListener('release',()=>{wake=null;}); } }catch(e){}
 }
 function unlockScreen(){ try{ wake&&wake.release(); }catch(e){} wake=null; }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ lockScreen(); render(); } });
@@ -351,7 +352,9 @@ function stats(w){
 /* ---------------- render ---------------- */
 function render(){
   const y=document.querySelector('.scroll')?.scrollTop||0;
-  if(A()) app.innerHTML=vWorkout();
+  if(S.spin) app.innerHTML=vSpin();
+  else if(A()) app.innerHTML=vWorkout();
+  else if(view==='spinpre') app.innerHTML=vSpinPre();
   else if(view==='plans') app.innerHTML=vPlans();
   else if(view==='plan') app.innerHTML=vPlanEdit();
   else if(view==='item') app.innerHTML=vItemEdit();
@@ -401,6 +404,7 @@ function vHomeGen(){
     ${weekLine()}
     <section class="sect"><h3>Anderer Schwerpunkt</h3><div class="chips">${others.map(f=>`<button class="chip" data-a="gen-focus" data-v="${f.id}">${esc(f.name)}</button>`).join('')}</div></section>
     ${plans.length?`<section class="sect"><h3>Oder fester Plan</h3><div class="list">${plans.map(p=>`<button class="card" data-a="start" data-id="${esc(p.id)}"><div class="row"><b>${esc(p.name)}</b><span class="muted">▶</span></div><span class="note">${esc(p.items.map(i=>EX(i.ex).name).join(', '))}</span></button>`).join('')}</div></section>`:''}
+    ${spinSection()}
     ${homeSection()}
     <div class="links"><button class="btn" data-a="go" data-v="plans">Pläne</button><button class="btn" data-a="start-free">Ohne Plan</button></div>
     ${histSection(hist)}
@@ -439,6 +443,7 @@ function vHomePlans(){
       ${planList(np)}
       <span class="go">▶ Training starten</span></button>`:`<div class="card"><b>Kein aktiver Plan</b><p class="note">Leg unter „Pläne“ einen an.</p></div>`}
     ${others.length?`<section class="sect"><h3>Oder stattdessen</h3><div class="list">${others.map(p=>`<button class="card" data-a="start" data-id="${esc(p.id)}"><div class="row"><b>${esc(p.name)}</b><span class="muted">▶</span></div><span class="note">${esc(planLine(p))}</span></button>`).join('')}</div></section>`:''}
+    ${spinSection()}
     ${homeSection()}
     <div class="links"><button class="btn" data-a="go" data-v="plans">Pläne</button><button class="btn" data-a="start-free">Ohne Plan</button></div>
     ${histSection(hist)}
@@ -446,6 +451,91 @@ function vHomePlans(){
   </main>`;
 }
 function planName(pid){ const p=S.plans.find(x=>x.id===pid); return p?p.name:'Training'; }
+
+
+/* ---------------- Spinning ---------------- */
+// Spotify-Playlists (13.12., per Spotify-KI aus Armins Genres erstellt), in den Einstellungen überschreibbar
+const SPIN_PL={s45:'https://open.spotify.com/playlist/10UsYrQ3WEE7alTeKlmpUr',s60:'https://open.spotify.com/playlist/6kQZJfBXkAOgE7lzWwgBgS'};
+const spinZones=()=>Array.isArray(S.settings.hrz)&&S.settings.hrz.length===4?S.settings.hrz:SP.HRZ;
+const spinPl=id=>(S.settings.spinPl||{})[id]||SPIN_PL[id]||'';
+const spinSec=()=>{ const r=S.spin; return Math.max(0,((r.paused||Date.now())-r.start)/1000); };
+const spinIdx=()=>SP.segAt(SP.prog(S.spin.prog),spinSec());
+const ZC=['','#6b8a99','#3f7ee8','#35a862','#e8b931','#e0524a'];
+function spinProfile(pr,mark){
+  // Balken je Phase: Höhe = Zone, Farbe = Zone, Stehphasen schraffiert
+  const W=1000,H=120; let x=0;
+  const bars=pr.segs.map(s=>{ const w=s.d/pr.total*W, h=H*(.18+.82*(s.z[1]-1)/4), r=`<rect x="${x.toFixed(1)}" y="${(H-h).toFixed(1)}" width="${Math.max(1,w-1.5).toFixed(1)}" height="${h.toFixed(1)}" fill="${ZC[s.z[1]]}"${s.pos==='stand'?' fill-opacity="1" stroke="#fff" stroke-width="3"':' fill-opacity=".8"'}/>`; x+=w; return r; }).join('');
+  const m=mark!=null?`<rect x="${(mark/pr.total*W).toFixed(1)}" y="0" width="5" height="${H}" fill="#fff"/>`:'';
+  return `<svg class="spinprof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${bars}${m}</svg>`;
+}
+function spinSection(){
+  const last=(S.rides||[]).slice(-1)[0];
+  return `<section class="sect"><h3>Spinning</h3><div class="grid2">${SP.PROGS.map(p=>`<button class="card spin" data-a="spin-pre" data-id="${p.id}"><b>🚴 ${p.total/60} min</b><span class="note">${esc(p.sub)}</span>${spinProfile(p)}</button>`).join('')}</div>
+    ${last?`<p class="note">Zuletzt: ${esc(dfmt(last.start))} · ${esc(SP.prog(last.prog)?SP.prog(last.prog).name:'Spinning')}</p>`:''}</section>`;
+}
+function vSpinPre(){
+  const pr=SP.prog(sheetArg)||SP.PROGS[0], z=spinZones(), pl=spinPl(pr.id);
+  const blocks=[]; pr.segs.forEach(s=>{ const l=blocks[blocks.length-1]; if(l&&l.n===s.blk) l.d+=s.d; else blocks.push({n:s.blk,d:s.d,segs:[]}); blocks[blocks.length-1].segs.push(s); });
+  const blkLine=b=>{ const u=[]; b.segs.forEach(s=>{ const k=s.name+'|'+s.pos; if(!u.some(x=>x.k===k)) u.push({k,s}); });
+    return u.map(({s})=>`${s.pos==='stand'?'⬆ ':''}${esc(s.name)} ${s.rpm[0]}–${s.rpm[1]}`).join(' · '); };
+  return `<header class="bar pad"><button class="btn icon" data-a="go" data-v="home" aria-label="Zurück">‹</button><div class="grow"><b>${esc(pr.name)}</b><span class="note">${pr.total/60} min · davon ${fw(SP.standSecs(pr)/60)} min stehend</span></div></header>
+  <main class="scroll pad">
+    ${spinProfile(pr)}
+    <div class="zleg">${[1,2,3,4,5].map(i=>`<span><i style="background:${ZC[i]}"></i>Z${i} ${SP.bpm(z,[i,i])}</span>`).join('')}</div>
+    <ul class="exl spinblk">${blocks.map(b=>`<li><span><b>${esc(b.n)}</b><br><span class="note">${blkLine(b)} RPM</span></span><span class="num">${mmss(b.d)}</span></li>`).join('')}</ul>
+    <p class="note">Weiß umrandet = stehend. Stehen immer mit etwas mehr Widerstand: Rumpf fest, kein Hohlkreuz. Widerstand ist eine grobe Skala 1–10, stell ihn so, dass die Trittfrequenz passt und der Puls in die Zone kommt. Puls liest du auf der Uhr ab.</p>
+    <div class="card"><b>⌚ Forerunner: „Indoor-Rad“ starten</b><span class="note">Die Uhr zeichnet Puls und Zeit auf und schickt die Fahrt zu Strava. Die App gibt nur den Takt vor und lädt nichts hoch, so gibt's keine doppelte Aktivität.</span></div>
+  </main>
+  <footer class="dock pad" style="grid-template-columns:1fr 1fr">${pl?`<a class="btn spinpl" href="${esc(pl)}" target="_blank" rel="noopener">🎵 Playlist</a>`:'<span></span>'}<button class="done-btn" data-a="spin-start" data-id="${pr.id}">▶ Los</button></footer>`;
+}
+function vSpin(){
+  const r=S.spin, pr=SP.prog(r.prog); if(!pr){ S.spin=null; save(); return vHome(); }
+  const i=spinIdx(); r.seg=i;
+  const head=`<header class="bar pad"><div class="grow"><b>${esc(pr.name)}</b><span class="clock num" id="spEl">0:00</span></div>
+    <button class="btn sm ${confirmKey==='spinend'?'danger':''}" data-a="spin-end">${confirmKey==='spinend'?'Wirklich beenden?':'Beenden'}</button></header>`;
+  if(i>=pr.segs.length) return head+`<main class="scroll pad spin-done"><h2>Geschafft 🚴</h2><p>${pr.total/60} min Spinning im Kasten.</p>
+    <p class="note">Stopp jetzt die Aufzeichnung auf der Forerunner und speichere sie, dann landet die Fahrt mit Puls in Strava.</p></main>
+    <footer class="dock pad" style="grid-template-columns:1fr"><button class="done-btn good" data-a="spin-end">Fertig</button></footer>`;
+  const s=pr.segs[i], nx=pr.segs[i+1], z=spinZones(), st=s.pos==='stand';
+  return head+`<div class="pad spintop">${spinProfile(pr,spinSec())}<span class="note">${esc(s.blk)}${s.rep?' · '+s.rep:''} · Phase ${i+1}/${pr.segs.length}</span></div>
+  <main class="scroll pad spinmain${r.paused?' paused':''}">
+    <div class="spos ${st?'stand':''}">${st?'⬆ STEHEN':'SITZEN'}<small>${esc(s.name)}</small></div>
+    <div class="srpm num">${s.rpm[0]}–${s.rpm[1]}<span>RPM</span></div>
+    <div class="sinfo"><span class="zone" style="background:${ZC[s.z[1]]}">${SP.zoneLbl(s.z)} · ${SP.bpm(z,s.z)}</span><span class="res">Widerstand <b class="num">${s.res}</b>/10</span></div>
+    <div class="sleft num" id="spLeft">0:00</div>
+    ${s.cue?`<p class="cue">${esc(s.cue)}</p>`:''}
+    ${nx?`<div class="snext">Danach: <b>${nx.pos==='stand'?'⬆ Stehen':'Sitzen'} · ${esc(nx.name)}</b> · ${nx.rpm[0]}–${nx.rpm[1]} · ${SP.zoneLbl(nx.z)} · ${mmss(nx.d)}</div>`:'<div class="snext">Danach: geschafft</div>'}
+  </main>
+  <footer class="dock pad"><button class="btn icon" data-a="spin-jump" data-v="-1" aria-label="Vorherige Phase">‹</button>
+    <button class="done-btn ${r.paused?'':'stop'}" data-a="spin-pause">${r.paused?'▶ Weiter':'❚❚ Pause'}</button>
+    <button class="btn icon" data-a="spin-jump" data-v="1" aria-label="Nächste Phase">›</button></footer>`;
+}
+function spinTick(){
+  const r=S.spin, pr=SP.prog(r.prog); if(!pr) return;
+  const sec=spinSec(), i=SP.segAt(pr,sec);
+  if(i!==r.seg){ const was=r.seg; r.seg=i; r.cd=null; save(); render();
+    if(was>=0&&!r.paused){ const s=pr.segs[i]; beep(i>=pr.segs.length?'long':s&&s.pos==='stand'?'long':'go'); } return; }
+  const el=document.getElementById('spEl'); if(el) el.textContent=mmss(sec)+' / '+mmss(pr.total);
+  if(i>=pr.segs.length) return;
+  const s=pr.segs[i], left=s.t0+s.d-sec;
+  const l=document.getElementById('spLeft'); if(l) l.textContent=mmss(Math.ceil(left));
+  const m=document.querySelector('.spintop .spinprof rect:last-child'); if(m) m.setAttribute('x',(sec/pr.total*1000).toFixed(1));
+  // Vorwarnung: 3 kurze Ticks vor dem Wechsel
+  if(!r.paused&&left<=3&&left>0){ const c=Math.ceil(left); if(r.cd!==c){ r.cd=c; beep('tick'); } }
+}
+function endSpin(){
+  const r=S.spin, sec=Math.round(spinSec());
+  if(sec>=60){ S.rides=S.rides||[]; S.rides.push({id:uid('r'),prog:r.prog,start:r.start,end:Date.now(),secs:sec}); }
+  S.spin=null; view='home'; sheet=null; unlockScreen(); save(); render(); if(sec>=60) toast('Spinning gespeichert');
+}
+function vSpinSettings(){
+  const z=spinZones();
+  return `<section class="sect"><h3>Spinning</h3>
+    <p class="note">Obergrenze je Herzfrequenzzone in bpm (Start: deine Strava-Zonen). Z5 ist alles darüber.</p>
+    <div class="grid4">${z.map((v,k)=>`<label class="field"><span>Z${k+1} bis</span><input class="inp num" inputmode="numeric" data-f="hrz.${k}" value="${v}"></label>`).join('')}</div>
+    ${SP.PROGS.map(p=>`<label class="field"><span>Playlist ${p.total/60} min</span><input class="inp" inputmode="url" autocapitalize="off" spellcheck="false" data-f="spl.${p.id}" value="${esc((S.settings.spinPl||{})[p.id]||'')}" placeholder="Standard: meine Spotify-Playlist"></label>`).join('')}
+    <p class="note">Leer = die vorgeschlagene Playlist. Eigene Playlist: in Spotify „Teilen → Link kopieren“ und hier einfügen.</p></section>`;
+}
 
 function vWorkout(){
   const a=A(), it=curItem();
@@ -637,6 +727,7 @@ function vSettings(){
       <div class="toggle"><span>Supersätze<br><span class="note">2 Übungen abwechselnd, spart ~5–10 min</span></span><div class="seg" style="width:160px"><button class="${!S.settings.ssOff?'on':''}" data-a="set" data-f="ssOff" data-v="0">An</button><button class="${S.settings.ssOff?'on':''}" data-a="set" data-f="ssOff" data-v="1">Aus</button></div></div>
       <div class="field"><span>Geräte ausschließen</span><div class="chips">${Object.entries(GEN.EQUIP).map(([k,l])=>{const off=(S.settings.noEquip||[]).includes(k);return `<button class="chip${off?' off':''}" data-a="equip" data-v="${k}" aria-pressed="${off}">${off?'✕ ':''}${esc(l)}</button>`}).join('')}</div></div>
       <p class="note">Durchgestrichen = schlägt der Generator nicht vor. Übungen mit hoher Last auf dem unteren Rücken kommen nie, Kreuzheben nur mit deiner Obergrenze.</p></section>
+    ${vSpinSettings()}
     ${vStravaSettings()}
     <section class="sect"><h3>Sicherung</h3>
       <p class="note">Safari kann Daten löschen, wenn die App lange nicht benutzt wird. Ab und zu sichern schadet nicht.</p>
@@ -735,6 +826,7 @@ function vSheet(){
 
 /* ---------------- ticking: clock, rest overlay ---------------- */
 function tick(){
+  if(S.spin){ restEl.hidden=true; spinTick(); return; }
   const a=A();
   if(!a){ restEl.hidden=true; return; }
   const now=Date.now();
@@ -787,7 +879,7 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]'); if(!b) return;
   const act=b.dataset.a, a=A();
   if(act==='close-bg'&&ev.target!==b) return;
-  if(!['del-plan','del-item','reset','discard','del-hist','strava-forget'].includes(act)) confirmKey=null;
+  if(!['del-plan','del-item','reset','discard','del-hist','strava-forget','spin-end'].includes(act)) confirmKey=null;
   switch(act){
     case 'undo': if(undoFn){ undoFn(); undoFn=null; } toastEl.hidden=true; break;
     case 'go': view=b.dataset.v; render(); break;
@@ -838,6 +930,11 @@ document.addEventListener('click',ev=>{
       g.items[genSwap]=GEN.makeItem(S,e,!k.has(e.id),old.slot); g.items=GEN.finalize(S,g.items); sheet=null; save(); keepScroll=true; render();
       if(genNewCount(g)>GEN.MAX_NEW+1) toast('Jetzt '+genNewCount(g)+' neue Übungen drin, ambitioniert!'); break; }
     case 'gen-del': { S.gen.items.splice(genSwap,1); S.gen.items=GEN.finalize(S,S.gen.items); sheet=null; save(); keepScroll=true; render(); toast('Übung raus'); break; }
+    case 'spin-pre': view='spinpre'; sheetArg=b.dataset.id; render(); break;
+    case 'spin-start': S.spin={prog:b.dataset.id,start:Date.now(),paused:0,seg:-1,cd:null}; view='home'; save(); unlockAudio(); lockScreen(); render(); beep('go'); break;
+    case 'spin-pause': { const r=S.spin; if(r.paused){ r.start+=Date.now()-r.paused; r.paused=0; } else r.paused=Date.now(); save(); render(); break; }
+    case 'spin-jump': { const r=S.spin, pr=SP.prog(r.prog), i=Math.max(0,Math.min(pr.segs.length-1,spinIdx()+ +b.dataset.v)); r.start=(r.paused||Date.now())-pr.segs[i].t0*1000; r.cd=null; save(); render(); break; }
+    case 'spin-end': if(confirmKey!=='spinend'&&spinIdx()<SP.prog(S.spin.prog).segs.length){ confirmKey='spinend'; render(); } else { confirmKey=null; endSpin(); } break;
     case 'test-sound': unlockAudio(); setTimeout(()=>beep('demo'),50); break;
     case 'export': exportData(); break;
     case 'upload': doUpload(b.dataset.id); break;
@@ -890,6 +987,8 @@ function setField(f,v){
     else if(k==='strava') e.strava=v.trim().toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,'');
     else e[k]=v.trim();
   }
+  else if(/^hrz\.[0-3]$/.test(f)){ const n=parseInt(v,10), z=spinZones().slice(); if(isFinite(n)&&n>40&&n<230){ z[+f[4]]=n; S.settings.hrz=z; } }
+  else if(/^spl\.s(45|60)$/.test(f)){ const u=String(v).trim(); S.settings.spinPl=S.settings.spinPl||{}; if(!u) delete S.settings.spinPl[f.slice(4)]; else if(/^https:\/\/open\.spotify\.com\//.test(u)) S.settings.spinPl[f.slice(4)]=u; else toast('Bitte einen open.spotify.com-Link'); }
   else if(f==='dlcap'&&S.exercises.dl){ const c=parseFloat(String(v).replace(',','.')); S.exercises.dl.cap=isFinite(c)&&c>0?c:0; toast(S.exercises.dl.cap?'Obergrenze '+fw(S.exercises.dl.cap)+' kg':'Keine Obergrenze'); }
   save();
 }

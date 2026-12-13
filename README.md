@@ -70,6 +70,15 @@ Einfacher Gym-Tracker fürs iPhone als Web-App (PWA). Handy liegt neben dem Ger�
 - Strava: keine Sätze, nur eine Zeile „Dehnen (locker): …“ in der Beschreibung; die Zeit steckt in der Gesamtdauer. Zählt nicht bei Sätzen und kg
 - Dauer-Schätzung: pauschal 5 min für den Block
 
+## Spinning (ab 0.11)
+
+- Zwei feste Einheiten auf dem Startscreen: **45 min** (Tempo, Berg, Intervalle, Sprint) und **60 min** (mehr Grundlage, mehr Intervalle), Abläufe in `spin.js`
+- Jede Phase zeigt groß: Sitzen/Stehen, Trittfrequenz (RPM), Ziel-HF-Zone mit bpm, Widerstand (grobe Skala 1–10), Restzeit, Hinweis und die nächste Phase
+- Ton über Kopfhörer: 3 Ticks vor jedem Wechsel, dann Startton (dreifach vor Stehphasen); Pause, Phase vor/zurück
+- HF-Zonen aus Strava vorbelegt, in ⚙︎ → Spinning änderbar; die App misst keinen Puls, der kommt von der Uhr
+- Pro Einheit ein Spotify-Playlist-Link (änderbar in ⚙︎)
+- Kein Strava-Upload: die Forerunner zeichnet „Indoor-Rad“ auf, sonst gäbe es die Fahrt doppelt. Fahrten zählen für das Wochenziel (3 Einheiten)
+
 ## Noch nicht drin
 Puls (siehe Spezifikation).
 
