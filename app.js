@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='gymtracker.v1';
-const VERSION='0.11.0';
+const VERSION='0.12.0';
 const GEN=window.GTGen;
 const SP=window.GTSpin;
 
@@ -388,6 +388,8 @@ function vHome(){
   return vHomePlans();
 }
 function weekLine(){ const n=GEN.weekCount(S); return `<p class="note">Diese Woche: <b class="num" style="color:var(--fg)">${n}</b> von 3 Einheiten${n>=3?' ✓':''}</p>`; }
+// Hinweis unter dem Titel, nur für Schwerpunkte außerhalb der Rotation (Haltung: wie trainieren)
+function focusHint(id,onCard){ const f=GEN.FOCI.find(x=>x.id===id); return f&&f.manual?`<p class="note"${onCard?' style="color:rgba(255,255,255,.85)"':''}>${esc(f.short)}</p>`:''; }
 function vHomeGen(){
   const g=ensureGen(), plans=gymPlans();
   const others=GEN.FOCI.filter(f=>f.id!==g.focus);
@@ -396,7 +398,7 @@ function vHomeGen(){
   <header class="home-h pad"><h1>Gym<span>Tracker</span></h1><button class="btn sm ghost" data-a="go" data-v="settings" aria-label="Einstellungen">⚙︎</button></header>
   <main class="scroll pad">
     <div class="today">
-      <span class="lbl">Heute dran · ca. ${GEN.estimate(S,g.items)} min${genNewCount(g)?' · '+genNewCount(g)+' neu':''}</span><h2>${esc(GEN.focusName(g.focus))}</h2>
+      <span class="lbl">Heute dran · ca. ${GEN.estimate(S,g.items)} min${genNewCount(g)?' · '+genNewCount(g)+' neu':''}</span><h2>${esc(GEN.focusName(g.focus))}</h2>${focusHint(g.focus,true)}
       ${genList(g,false)}
       <button class="go-btn" data-a="gen-start">▶ Training starten</button>
       <button class="adj-btn" data-a="go" data-v="gen">Ansehen &amp; anpassen</button>
@@ -423,6 +425,7 @@ function vGen(){
   const g=ensureGen(), n=genNewCount(g);
   return `<header class="bar pad"><button class="btn icon" data-a="go" data-v="home" aria-label="Zurück">‹</button><div class="grow"><b>${esc(GEN.focusName(g.focus))}</b><span class="note">ca. ${GEN.estimate(S,g.items)} min · ${g.items.length-1} Übungen + Cardio</span></div><button class="btn sm" data-a="gen-reroll">🎲 Neu</button></header>
   <main class="scroll pad">
+    ${focusHint(g.focus)}
     <p class="note">Tipp auf eine Übung, um sie zu tauschen.${n?` ${n} neue Übung${n>1?'en':''} drin (max. ${GEN.MAX_NEW} plus eine Abs-Übung), die Gewichte dafür sind bewusst leicht.`:''}</p>
     ${genList(g,true)}
     <div class="chips">${GEN.FOCI.map(f=>`<button class="chip${f.id===g.focus?' on':''}" data-a="gen-focus" data-v="${f.id}">${esc(f.name)}</button>`).join('')}</div>
@@ -927,7 +930,7 @@ document.addEventListener('click',ev=>{
     case 'gen-reroll': regen(); keepScroll=true; render(); toast('Neu gewürfelt'); break;
     case 'gen-swap': genSwap=+b.dataset.i; sheet='genswap'; render(); break;
     case 'gen-pick': { const g=S.gen, old=g.items[genSwap]; const e=GEN.info(S,b.dataset.id); const k=GEN.known(S);
-      g.items[genSwap]=GEN.makeItem(S,e,!k.has(e.id),old.slot); g.items=GEN.finalize(S,g.items); sheet=null; save(); keepScroll=true; render();
+      g.items[genSwap]=GEN.makeItem(S,e,!k.has(e.id),old.slot,GEN.minReps(g.focus,old.slot)); g.items=GEN.finalize(S,g.items); sheet=null; save(); keepScroll=true; render();
       if(genNewCount(g)>GEN.MAX_NEW+1) toast('Jetzt '+genNewCount(g)+' neue Übungen drin, ambitioniert!'); break; }
     case 'gen-del': { S.gen.items.splice(genSwap,1); S.gen.items=GEN.finalize(S,S.gen.items); sheet=null; save(); keepScroll=true; render(); toast('Übung raus'); break; }
     case 'spin-pre': view='spinpre'; sheetArg=b.dataset.id; render(); break;

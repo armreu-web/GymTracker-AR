@@ -84,3 +84,11 @@ Puls (siehe Spezifikation).
 
 ## Technik
 Statisches HTML/CSS/JS ohne Build-Schritt (`generator.js` = Katalog + Regeln), Daten im `localStorage` des Geräts, Service Worker für Offline. Neue Version ausrollen: `VERSION` in `app.js` und `CACHE` in `sw.js` hochzählen.
+
+## Haltung (ab 0.12)
+
+- 5. Schwerpunkt im Generator, **nur auf Auswahl** über den Chip „Haltung“; die automatische Rotation bleibt bei den 4 bisherigen Schwerpunkten
+- Ziel: oberer Rücken zwischen den Schulterblättern, Außenrotation, Brustwirbelsäule. Leicht, 12–15 Wdh., langsam, oben 2 s halten. Kein Drück-Slot
+- Slots: Rudern (mind. 12 Wdh.) → Face Pull/Pull-Apart (mind. 15 Wdh.) → Reverse Butterfly oder Reverse Fly auf der Schrägbank → Außenrotation am Kabel → Wandengel, dann die 2 Rumpf-Slots wie immer (neu im Katalog: Bird Dog)
+- Dehnen: Brust, Hüftbeuger, Open Book (BWS-Rotation in Seitenlage)
+- Alles LWS-arm, beim ersten Mal sind genau 3 Übungen neu. Strava-Typen: MACHINE_REAR_DELT_REVERSE_FLY, INCLINE_REVERSE_FLY, FORTY_FIVE_DEGREE_CABLE_EXTERNAL_ROTATION, WALL_SLIDE, BIRD_DOG
