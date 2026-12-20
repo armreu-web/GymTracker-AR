@@ -1,7 +1,8 @@
 // Workout-Generator (Phase 2): regelbasiert, offline, ohne KI.
 // Katalog mit Tags -> Schwerpunkt-Rezept aus Slots -> gewichtete Zufallsauswahl.
 // Regeln (mit Armin festgelegt am 22.11.2026):
-// - 4 Schwerpunkte, vorgeschlagen wird der, der am längsten her ist (feste Pläne zählen als Ganzkörper)
+// - 4 Schwerpunkte in der Rotation, vorgeschlagen wird der, der am längsten her ist (feste Pläne zählen als Ganzkörper)
+// - 5. Schwerpunkt Haltung (20.12.) nur auf Auswahl, nie automatisch
 // - jedes Workout endet mit 2 Rumpfübungen, Rücken- und Beintag haben je 1 Drück-Slot
 // - bis zu 3 neue Übungen pro Workout, jeweils mit kurzem Erklärtext
 // - nie Übungen mit hoher Last auf dem unteren Rücken; Ausnahme Kreuzheben mit Obergrenze,
@@ -46,6 +47,12 @@ const CAT={};
   C('sapd','Überzug am Kabel (gestreckte Arme)','weight','STRAIGHT_ARM_PULLDOWN',{pats:['scap','vpull'],eq:['cable'],step:1,w0:15,how:'Stehend, Arme fast gestreckt, Stange oder Seil in einem Bogen zu den Oberschenkeln drücken. Rumpf fest, kein Hohlkreuz.'}),
   C('pullap','Pull-Apart am Kabel','weight','CABLE_PULL_APART',{pats:['scap'],eq:['cable'],step:1,w0:5,reps:12,how:'Zwei Kabel überkreuz greifen, Arme auf Schulterhöhe auseinanderziehen, Schulterblätter zusammen. Leichtes Gewicht.'}),
 
+  // ---- Haltung (Armin, 20.12.): oberer Rücken, Schulterblatt, Außenrotation, BWS. Leicht, langsam, oben 2 s halten. Alles LWS-arm. ----
+  C('rfly','Reverse Butterfly Maschine','weight','MACHINE_REAR_DELT_REVERSE_FLY',{pats:['rearfly'],eq:['machine'],step:1,w0:15,reps:12,rest:45,how:'Brust ans Polster, Arme fast gestreckt auf Schulterhöhe nach hinten öffnen, Schulterblätter zusammen, 2 s halten, langsam zurück. Schultern bleiben unten, leichtes Gewicht.'}),
+  C('irfly','Reverse Fly bauchlings auf der Schrägbank','weight','INCLINE_REVERSE_FLY',{pats:['rearfly'],eq:['dumbbell'],w0:2,reps:12,rest:45,how:'Bauchlings auf die Schrägbank (ca. 30°), Brust liegt auf, die Bank trägt den Rücken. Leichte Hanteln seitlich zum „T“ heben, 2 s halten. Abwechselnd auch schräg nach vorne zum „Y“. 2–4 kg reichen völlig.'}),
+  C('extrot','Außenrotation am Kabel','weight','FORTY_FIVE_DEGREE_CABLE_EXTERNAL_ROTATION',{pats:['extrot'],eq:['cable'],step:1,w0:2.5,reps:12,rest:45,side:true,how:'Seitlich zum Kabel auf Ellbogenhöhe, Handtuch zwischen Ellbogen und Körper klemmen. Unterarm vom Bauch nach außen drehen, Ellbogen bleibt am Körper, langsam zurück. Ganz leicht anfangen.'}),
+  C('wallsl','Wandengel','bodyweight','WALL_SLIDE',{pats:['tspine'],reps:10,rest:45,how:'Rücken, Hinterkopf und Po an die Wand, Füße eine Fußlänge davor, Kinn leicht zurück. Arme wie ein „U“ an die Wand, langsam nach oben gleiten und wieder runter, ohne dass der untere Rücken ins Hohlkreuz geht. Nur so hoch, wie die Arme die Wand berühren.'}),
+
   // ---- Drücken ----
   C('mchest','Brustpresse Maschine','weight','MACHINE_CHEST_PRESS',{pats:['press_h'],eq:['machine'],step:1,w0:30,how:'Griffe auf Brusthöhe, Schulterblätter nach hinten-unten, ruhig drücken, nicht ganz durchstrecken.'}),
   C('dbbench','Bankdrücken KH','weight','DUMBBELL_BENCH_PRESS',{pats:['press_h'],eq:['dumbbell'],w0:15,how:'Flachbank, Füße fest am Boden, Hanteln über der Brust zusammenführen. Kein Hohlkreuz.'}),
@@ -78,6 +85,7 @@ const CAT={};
   C('plankh','Unterarmstütz','time','PLANK_HOLD',{pats:['antiext'],secs:40,rest:30,how:'Unterarme unter den Schultern, Körper eine Linie, Po und Bauch fest. Kein Hohlkreuz, lieber kürzer und sauber.'}),
   C('bdeadbug','Deadbug mit Band','bodyweight','BANDED_DEADBUG',{pats:['antiext'],reps:16,rest:45,how:'Wie Deadbug, aber ein Band über dem Kopf (oder ums Kabel) unter Spannung halten. Unterer Rücken bleibt am Boden.'}),
   C('sideleg','Seitstütz mit Beinheben','bodyweight','SIDE_PLANK_LEG_RAISE',{pats:['lat','balance'],reps:10,rest:45,side:true,how:'Seitstütz halten und das obere Bein langsam heben und senken. Hüfte bleibt oben.'}),
+  C('birddog','Bird Dog','bodyweight','BIRD_DOG',{pats:['antiext','balance'],reps:10,rest:45,side:true,how:'Vierfüßlerstand, Rücken flach wie ein Tisch. Gegenüberliegenden Arm und Bein lang strecken, 2 s halten, zurück. Becken bleibt waagerecht, kein Hohlkreuz.'}),
   C('revcr','Umgekehrter Crunch','bodyweight','REVERSE_CRUNCH',{pats:['flex'],reps:12,rest:45,how:'Rückenlage, Knie zur Brust rollen, Becken hebt leicht ab. Langsam ablassen, kein Schwung.'}),
   C('hkr','Knieheben hängend','bodyweight','HANGING_KNEE_RAISE',{pats:['flex'],eq:['bar'],reps:10,rest:45,how:'An der Stange hängen, Knie kontrolliert zur Brust ziehen, langsam runter. Nicht schaukeln.'}),
 
@@ -101,6 +109,7 @@ const CAT={};
     ['st_calf','Waden-Dehnung an der Wand','Hände an die Wand, ein Bein gestreckt nach hinten, Ferse bleibt am Boden. Hüfte nach vorne schieben.'],
     ['st_lat','Lat-Dehnung am Gerät','Mit einer Hand an einer Stange oder einem Gerät festhalten, Hüfte nach hinten-seitlich schieben, bis es seitlich am Rücken zieht. Rücken lang, nicht rund.'],
     ['st_chest','Brust-Dehnung am Türrahmen','Unterarm an Rahmen oder Gerätepfosten, Ellbogen auf Schulterhöhe, Oberkörper langsam wegdrehen, bis es in der Brust zieht.'],
+    ['st_openbook','Open Book in Seitenlage','Seitlich liegen, Knie angewinkelt übereinander (Kissen unter den Kopf). Arme gestreckt vor dir, den oberen Arm in einem Bogen zur anderen Seite aufklappen, Blick folgt der Hand. Knie bleiben zusammen, die Drehung kommt aus der Brustwirbelsäule.'],
     ['st_child','Kindhaltung','Kniend, Po zu den Fersen, Arme weit nach vorne strecken und ruhig in den Rücken atmen. Bei Druck im unteren Rücken die Knie weiter öffnen.'],
   ].map(([id,name,how])=>C(id,name,'time','',{pats:[id],secs:30,sets:id==='st_child'?2:1,side:id!=='st_child',rest:10,step:5,stretch:true,how})),
 ].forEach(e=>CAT[e.id]=e);
@@ -111,7 +120,10 @@ const FOCI=[
   {id:'beine',name:'Beine & Hüfte',short:'Knielastig, Maschinen, einbeinig, LWS-schonend'},
   {id:'stabi',name:'Stabilität & Rumpf',short:'Balance, Anti-Rotation, Anti-Extension'},
   {id:'ganz',name:'Ganzkörper',short:'Kreuzheben, Drücken, Beine, Zug'},
+  // manual: nur auf Auswahl, nie automatisch vorgeschlagen (Armin, 20.12.)
+  {id:'haltung',name:'Haltung',short:'Schulterblatt, Außenrotation, BWS · leicht, langsam, oben 2 s halten',manual:true},
 ];
+const ROT=FOCI.filter(f=>!f.manual);
 // Rezepte: jeder Slot = Liste erlaubter Bewegungsmuster. Am Ende kommen immer die 2 Rumpf-Slots,
 // macht 7 Übungen + Cardio. Mehr passt laut deinen Strava-Einheiten (gut 8 min pro Übung) nicht in 60–70 min.
 const TPL={
@@ -119,7 +131,10 @@ const TPL={
   beine:[['knee'],['single'],['ham'],['hipext','calf'],['press_h','press_v']],
   stabi:[['balance'],['hpull'],['single','knee'],['press_v','press_h'],['antirot']],
   ganz:[['hinge'],['press_h'],['knee','single'],['vpull','hpull'],['hpull','vpull','scap']],
+  haltung:[['hpull'],['scap'],['rearfly'],['extrot'],['tspine']], // bewusst ohne Drück-Slot
 };
+// Haltung: höhere Wiederholungen statt mehr Gewicht
+const MIN_REPS={haltung:{hpull:12,scap:15}};
 const CORE=[['abs'],['antiext','flex','lat','antirot']]; // 1. Rumpf-Slot immer aus dem Abs-Workout
 const MAX_NEW=3;
 // Dehnen zum Abschluss: 3 Slots je Schwerpunkt
@@ -128,11 +143,12 @@ const STRETCH={
   beine:[['st_hipflex'],['st_ham','st_quad'],['st_glute','st_calf']],
   stabi:[['st_hipflex'],['st_glute','st_child'],['st_lat','st_chest']],
   ganz:[['st_hipflex'],['st_ham','st_glute'],['st_lat','st_chest']],
+  haltung:[['st_chest'],['st_hipflex'],['st_openbook']],
 };
 const isStretchSlot=pats=>pats.every(p=>/^st_/.test(p));
 const allSlots=focus=>(TPL[focus]||TPL.ganz).concat(CORE,STRETCH[focus]||STRETCH.ganz);
 // Bodenübungen auf der Matte (Armin, 28.11.): kommen gesammelt ans Ende, damit kein Pendeln Gerät ↔ Matte
-const FLOOR=new Set(['legraise','hollow','thread','deadbug','plank','oblcr','hipraise','slhip','plankh','bdeadbug','sideleg','revcr','st_hipflex','st_glute','st_ham','st_quad','st_child']);
+const FLOOR=new Set(['legraise','hollow','thread','deadbug','plank','oblcr','hipraise','slhip','plankh','bdeadbug','sideleg','revcr','birddog','st_openbook','st_hipflex','st_glute','st_ham','st_quad','st_child']);
 const isFloor=id=>FLOOR.has(id);
 // Reihenfolge: Cardio, Geräte/Stehen, Matte (Kraft, dann Dehnen), zum Schluss Dehnen im Stehen
 function rank(it){ if(it.ex==='cardio') return 0; const st=CAT[it.ex]&&CAT[it.ex].stretch; return isFloor(it.ex)?(st?3:2):(st?4:1); }
@@ -143,6 +159,7 @@ function order(items){ return items.map((it,i)=>({it,i})).sort((a,b)=>rank(a.it)
 // am besten mit Gegenspielern (Zug + Druck) oder Ober- + Unterkörper; nie zwei Übungen für dieselbe Region.
 const SS_MAX=3, SS_SWITCH=20, SS_REST=75;
 const REGION={press_h:'push',press_v:'push',raise:'push',vpull:'pull',hpull:'pull',scap:'pull',
+  rearfly:'pull',extrot:'pull',tspine:'pull',
   knee:'legs',single:'legs',ham:'legs',hipext:'legs',calf:'legs',hinge:'legs',balance:'legs',
   antirot:'core',abs:'core',flex:'core',antiext:'core',lat:'core'};
 // einzelne Paare, die im Studio nicht klappen und die keine allgemeine Regel abdeckt: ['id1','id2']
@@ -189,8 +206,8 @@ const DAY=86400000;
 const focusName=id=>(FOCI.find(f=>f.id===id)||{name:'Training'}).name;
 // welcher Schwerpunkt war ein Training? Generator-Trainings tragen ihn, feste Pläne zählen als Ganzkörper
 function focusOf(h){ if(h.focus) return h.focus; const m=/^gen:(\w+)/.exec(h.plan||''); return m?m[1]:'ganz'; }
-function lastByFocus(S){ const t={}; FOCI.forEach(f=>t[f.id]=0); S.history.forEach(h=>{ const f=focusOf(h); if(f in t&&h.start>t[f]) t[f]=h.start; }); return t; }
-function suggestFocus(S){ const t=lastByFocus(S); return FOCI.slice().sort((a,b)=>t[a.id]-t[b.id])[0].id; }
+function lastByFocus(S){ const t={}; ROT.forEach(f=>t[f.id]=0); S.history.forEach(h=>{ const f=focusOf(h); if(f in t&&h.start>t[f]) t[f]=h.start; }); return t; }
+function suggestFocus(S){ const t=lastByFocus(S); return ROT.slice().sort((a,b)=>t[a.id]-t[b.id])[0].id; }
 function weekCount(S,now){ const d=new Date(now||Date.now()); const wd=(d.getDay()+6)%7; d.setHours(0,0,0,0); const mon=d.getTime()-wd*DAY; return S.history.filter(h=>h.start>=mon).length+(S.rides||[]).filter(r=>r.start>=mon).length; }
 
 // Katalogeintrag + deine eigenen Einstellungen (Name, Schritt, Pause, Obergrenze) aus S.exercises
@@ -222,9 +239,9 @@ function targetWeight(S,e,reps){
   if(e.cap>0) next=Math.min(next,e.cap);
   return next;
 }
-function makeItem(S,e,isNew,slot){
+function makeItem(S,e,isNew,slot,minReps){
   const pp=planPrefs(S,e.id);
-  const sets=pp?pp.sets:e.sets, reps=e.type==='time'?0:(pp&&pp.reps)||e.reps, secs=e.type==='time'?((pp&&pp.secs)||e.secs):0;
+  const sets=pp?pp.sets:e.sets, reps=e.type==='time'?0:Math.max((pp&&pp.reps)||e.reps,minReps||0), secs=e.type==='time'?((pp&&pp.secs)||e.secs):0;
   const it={ex:e.id,sets,reps,secs,isNew:!!isNew,slot};
   const w=targetWeight(S,e,reps); if(w!=null) it.weight=w;
   return it;
@@ -259,7 +276,8 @@ function generate(S,focus,now){
     const dl=focus==='ganz'&&slots[si].includes('hinge')&&pool.find(x=>x.e.id==='dl');
     const e=dl?dl.e:pickWeighted(pool); if(!e) return;
     const pe=pool.find(x=>x.e===e), isNew=pe.isNew; if(isNew&&!pe.free) fresh++;
-    used.push(e.id); pick[si]=makeItem(S,e,isNew,si);
+    const mr=MIN_REPS[focus]&&MIN_REPS[focus][slots[si][0]];
+    used.push(e.id); pick[si]=makeItem(S,e,isNew,si,mr);
   };
   // 1. Slots, für die du noch keine passende Übung kennst, bekommen zuerst das Kontingent für neue
   slots.forEach((pats,si)=>{ if(!isStretchSlot(pats)&&pats[0]!=='abs'&&!candidates(S,pats,used).some(x=>!x.isNew)) choose(si,true); });
@@ -269,6 +287,7 @@ function generate(S,focus,now){
   return {v:V,focus,created:now,items:finalize(S,items)};
 }
 function slotPats(focus,si){ return allSlots(focus)[si]||[]; }
+function minReps(focus,si){ const m=MIN_REPS[focus]; return m&&m[slotPats(focus,si)[0]]||0; }
 
 // grobe Dauer: Arbeit + Pause + Einstellen pro Satz, 1,5 min Wechsel pro Übung (an deinen Strava-Einheiten geeicht)
 function estimate(S,items){
@@ -287,5 +306,5 @@ function estimate(S,items){
   return Math.round(sec/60/5)*5;
 }
 
-return {BANDS,bandName,V,SS_SWITCH,SS_REST,finalize,pairScore,STRETCH,order,rank,isFloor,CAT,FOCI,EQUIP,TPL,CORE,MAX_NEW,focusName,focusOf,lastByFocus,suggestFocus,weekCount,info,candidates,generate,slotPats,makeItem,estimate,targetWeight,known};
+return {BANDS,bandName,V,SS_SWITCH,SS_REST,finalize,pairScore,STRETCH,order,rank,isFloor,CAT,FOCI,EQUIP,TPL,CORE,MAX_NEW,focusName,focusOf,lastByFocus,suggestFocus,weekCount,info,candidates,generate,slotPats,minReps,makeItem,estimate,targetWeight,known};
 })();
