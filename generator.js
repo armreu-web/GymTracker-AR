@@ -3,6 +3,7 @@
 // Regeln (mit Armin festgelegt am 22.11.2026):
 // - 4 Schwerpunkte in der Rotation, vorgeschlagen wird der, der am längsten her ist (feste Pläne zählen als Ganzkörper)
 // - 5. Schwerpunkt Haltung (20.12.) nur auf Auswahl, nie automatisch
+// - 6. Schwerpunkt Lückenfüller (30.12.) nur auf Auswahl: Muskelgruppen, die im Verlauf zu kurz kamen
 // - jedes Workout endet mit 2 Rumpfübungen, Rücken- und Beintag haben je 1 Drück-Slot
 // - bis zu 3 neue Übungen pro Workout, jeweils mit kurzem Erklärtext
 // - nie Übungen mit hoher Last auf dem unteren Rücken; Ausnahme Kreuzheben mit Obergrenze,
@@ -99,6 +100,14 @@ const CAT={};
   C('h_pallof','Pallof Press mit Band','band','PALLOF_PRESS',{pats:['antirot'],home:true,reps:10,rest:45,side:true,how:'Band auf Brusthöhe seitlich festmachen, seitlich dazu stehen. Griff vor der Brust, Arme gerade nach vorne strecken, 2 s halten, zurück. Der Rumpf lässt sich nicht wegdrehen.'}),
   C('h_latpd','Latzug mit Band kniend','band','LAT_PULLDOWN',{pats:['vpull'],home:true,reps:15,rest:45,how:'Band oben an der Tür (Türanker) befestigen, davor knien. Ellbogen Richtung Hosentasche ziehen, Brust bleibt oben, nicht nach hinten lehnen.'}),
 
+  // ---- Lückenfüller (Armin, 30.12.): Muskelgruppen, die laut Trainingsverlauf zu kurz kommen, plus zwei funktionale Übungen ----
+  C('tripush','Trizepsdrücken am Kabel','weight','CABLE_TRICEPS_PUSHDOWN',{pats:['triceps'],eq:['cable'],step:1,w0:12,reps:12,how:'Seil oder Stange am oberen Kabelzug, Ellbogen fest am Körper. Nach unten strecken, unten 1 s halten, langsam zurück. Oberkörper bleibt ruhig, nur die Unterarme bewegen sich.'}),
+  C('tri1','Trizepsstrecken einarmig am Kabel','weight','CABLE_SINGLE_ARM_TRICEPS_PUSHDOWN',{pats:['triceps'],eq:['cable'],step:1,w0:5,reps:12,rest:45,side:true,how:'Ein Griff am oberen Kabelzug, Ellbogen am Körper, Arm ganz strecken und langsam zurück. Leicht anfangen, kein Schwung aus der Schulter.'}),
+  C('bandwalk','Seitgang mit Band','band','LATERAL_WALKS_WITH_BAND_AT_ANKLES',{pats:['abduct'],prefer:true,reps:20,rest:45,note:'Wdh. = Schritte gesamt, halb nach links, halb nach rechts.',how:'Miniband um die Knöchel (leichter: über die Knie), leicht in die Knie. Kleine Schritte zur Seite, das Band bleibt immer gespannt, Zehen zeigen nach vorne. Oberkörper nicht wackeln lassen. Erst nach links, dann zurück nach rechts.'}),
+  C('mabd','Abduktorenmaschine','weight','MACHINE_HIP_ABDUCTION',{pats:['abduct'],eq:['machine'],step:1,w0:25,reps:15,rest:45,how:'Rücken ans Polster, Knie gegen die Polster nach außen drücken, 1 s halten, langsam zurück. Becken bleibt ruhig sitzen.'}),
+  // Bewusst beidhändig: 30 kg in einer Hand belasten die LWS mehr als 30 kg in jeder Hand (McGill 2013, Ergonomics). Darum kein Koffertragen.
+  C('farmer','Farmer’s Walk','weight','FARMERS_WALK',{pats:['carry'],eq:['dumbbell'],lws:'mid',w0:12.5,cap:20,reps:40,repSec:1,rest:75,note:'kg je Hand, Wdh. = Schritte gesamt. LWS: Obergrenze beachten.',how:'In jede Hand eine gleich schwere Hantel, aufrecht stehen, Schultern hinten-unten, Bauch fest. Ruhig und in kleinen Schritten gehen, nicht ins Hohlkreuz fallen. Beim Aufheben in die Knie gehen oder die Hanteln von der Bank nehmen.'}),
+
   // ---- Dehnen zum Abschluss (Armin, 23.11.): Zeit pro Seite, alles im Liegen/Knien oder Stehen, keine Vorbeuge im Sitzen ----
   // Kein Strava-exercise_type: landet beim Upload nur als Text in der Beschreibung, nicht als Kraftsatz.
   ...[
@@ -122,6 +131,8 @@ const FOCI=[
   {id:'ganz',name:'Ganzkörper',short:'Kreuzheben, Drücken, Beine, Zug'},
   // manual: nur auf Auswahl, nie automatisch vorgeschlagen (Armin, 20.12.)
   {id:'haltung',name:'Haltung',short:'Schulterblatt, Außenrotation, BWS · leicht, langsam, oben 2 s halten',manual:true},
+  // Auswertung vom 30.12. (14 Einheiten seit 15.11.): Waden, seitliche Schulter, Hüft-Abduktoren und Trizeps am wenigsten trainiert
+  {id:'luecken',name:'Lückenfüller',short:'Waden, seitliche Schulter, Trizeps, Hüft-Außenseite · plus Farmer’s Walk und Seitgang',manual:true},
 ];
 const ROT=FOCI.filter(f=>!f.manual);
 // Rezepte: jeder Slot = Liste erlaubter Bewegungsmuster. Am Ende kommen immer die 2 Rumpf-Slots,
@@ -132,9 +143,10 @@ const TPL={
   stabi:[['balance'],['hpull'],['single','knee'],['press_v','press_h'],['antirot']],
   ganz:[['hinge'],['press_h'],['knee','single'],['vpull','hpull'],['hpull','vpull','scap']],
   haltung:[['hpull'],['scap'],['rearfly'],['extrot'],['tspine']], // bewusst ohne Drück-Slot
+  luecken:[['calf'],['raise'],['triceps'],['abduct'],['carry']], // funktional: Seitgang mit Band, Farmer's Walk
 };
 // Haltung: höhere Wiederholungen statt mehr Gewicht
-const MIN_REPS={haltung:{hpull:12,scap:15}};
+const MIN_REPS={haltung:{hpull:12,scap:15},luecken:{raise:12}};
 const CORE=[['abs'],['antiext','flex','lat','antirot']]; // 1. Rumpf-Slot immer aus dem Abs-Workout
 const MAX_NEW=3;
 // Dehnen zum Abschluss: 3 Slots je Schwerpunkt
@@ -144,6 +156,7 @@ const STRETCH={
   stabi:[['st_hipflex'],['st_glute','st_child'],['st_lat','st_chest']],
   ganz:[['st_hipflex'],['st_ham','st_glute'],['st_lat','st_chest']],
   haltung:[['st_chest'],['st_hipflex'],['st_openbook']],
+  luecken:[['st_calf'],['st_glute'],['st_chest']],
 };
 const isStretchSlot=pats=>pats.every(p=>/^st_/.test(p));
 const allSlots=focus=>(TPL[focus]||TPL.ganz).concat(CORE,STRETCH[focus]||STRETCH.ganz);
@@ -159,6 +172,7 @@ function order(items){ return items.map((it,i)=>({it,i})).sort((a,b)=>rank(a.it)
 // am besten mit Gegenspielern (Zug + Druck) oder Ober- + Unterkörper; nie zwei Übungen für dieselbe Region.
 const SS_MAX=3, SS_SWITCH=20, SS_REST=75;
 const REGION={press_h:'push',press_v:'push',raise:'push',vpull:'pull',hpull:'pull',scap:'pull',
+  triceps:'push',abduct:'legs', // carry fehlt bewusst: Farmer's Walk braucht freie Hände und Platz, nie im Supersatz
   rearfly:'pull',extrot:'pull',tspine:'pull',
   knee:'legs',single:'legs',ham:'legs',hipext:'legs',calf:'legs',hinge:'legs',balance:'legs',
   antirot:'core',abs:'core',flex:'core',antiext:'core',lat:'core'};
@@ -274,7 +288,9 @@ function generate(S,focus,now){
     });
     // Ganzkörper = Kreuzheben-Tag: der Hinge-Slot nimmt Kreuzheben, solange es erlaubt ist
     const dl=focus==='ganz'&&slots[si].includes('hinge')&&pool.find(x=>x.e.id==='dl');
-    const e=dl?dl.e:pickWeighted(pool); if(!e) return;
+    // prefer: Standardbesetzung eines Slots (Seitgang statt Maschine), Alternativen nur per Tauschen
+    const pref=pool.find(x=>x.e.prefer&&x.w>0);
+    const e=dl?dl.e:pref?pref.e:pickWeighted(pool); if(!e) return;
     const pe=pool.find(x=>x.e===e), isNew=pe.isNew; if(isNew&&!pe.free) fresh++;
     const mr=MIN_REPS[focus]&&MIN_REPS[focus][slots[si][0]];
     used.push(e.id); pick[si]=makeItem(S,e,isNew,si,mr);
@@ -292,7 +308,7 @@ function minReps(focus,si){ const m=MIN_REPS[focus]; return m&&m[slotPats(focus,
 // grobe Dauer: Arbeit + Pause + Einstellen pro Satz, 1,5 min Wechsel pro Übung (an deinen Strava-Einheiten geeicht)
 function estimate(S,items){
   let sec=0;
-  const work=(it,e)=>e.type==='time'?(it.secs||40):Math.max(30,(it.reps||10)*3.5);
+  const work=(it,e)=>e.type==='time'?(it.secs||40):Math.max(30,(it.reps||10)*(e.repSec||3.5));
   const setWork=(it,e)=>e.side?2*work(it,e)+10:work(it,e);
   // Dehnen ist ein lockerer Abschlussblock ohne Uhr (0.10.1): pauschal 5 min, egal wie viele Übungen drinstehen
   if(items.some(it=>(info(S,it.ex)||{}).stretch)) sec+=300;

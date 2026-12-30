@@ -92,3 +92,11 @@ Statisches HTML/CSS/JS ohne Build-Schritt (`generator.js` = Katalog + Regeln), D
 - Slots: Rudern (mind. 12 Wdh.) → Face Pull/Pull-Apart (mind. 15 Wdh.) → Reverse Butterfly oder Reverse Fly auf der Schrägbank → Außenrotation am Kabel → Wandengel, dann die 2 Rumpf-Slots wie immer (neu im Katalog: Bird Dog)
 - Dehnen: Brust, Hüftbeuger, Open Book (BWS-Rotation in Seitenlage)
 - Alles LWS-arm, beim ersten Mal sind genau 3 Übungen neu. Strava-Typen: MACHINE_REAR_DELT_REVERSE_FLY, INCLINE_REVERSE_FLY, FORTY_FIVE_DEGREE_CABLE_EXTERNAL_ROTATION, WALL_SLIDE, BIRD_DOG
+
+## Lückenfüller (ab 0.13)
+
+- 6. Schwerpunkt im Generator, **nur auf Auswahl** über den Chip „Lückenfüller“, zählt nicht in der Rotation
+- Grundlage: Auswertung der Trainings vom 15.11. bis 30.12.2026. Am wenigsten trainiert: Waden, seitliche Schulter, Hüft-Abduktoren, Trizeps (nie direkt). Die Auswahl ist fest hinterlegt und wird nicht laufend neu berechnet
+- Slots: Waden → Seitheben → Trizeps am Kabel → Seitgang mit Band (Tausch: Abduktorenmaschine) → Farmer's Walk, dann die 2 Rumpf-Slots wie immer
+- Farmer's Walk immer beidhändig (weniger LWS-Last als einseitiges Tragen), Start 12,5 kg je Hand, Obergrenze 20 kg je Hand (änderbar), nie im Supersatz
+- Strava-Typen: CABLE_TRICEPS_PUSHDOWN, CABLE_SINGLE_ARM_TRICEPS_PUSHDOWN, LATERAL_WALKS_WITH_BAND_AT_ANKLES, MACHINE_HIP_ABDUCTION, FARMERS_WALK
