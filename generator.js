@@ -109,13 +109,18 @@ const CAT={};
   C('farmer','Farmer’s Walk','weight','FARMERS_WALK',{pats:['carry'],eq:['dumbbell'],lws:'mid',w0:12.5,cap:20,reps:40,repSec:1,rest:75,note:'kg je Hand, Wdh. = Schritte gesamt. LWS: Obergrenze beachten.',how:'In jede Hand eine gleich schwere Hantel, aufrecht stehen, Schultern hinten-unten, Bauch fest. Ruhig und in kleinen Schritten gehen, nicht ins Hohlkreuz fallen. Beim Aufheben in die Knie gehen oder die Hanteln von der Bank nehmen.'}),
 
   // ---- Abwechslung (Armin, 02.01.): Auswahl aus seinem Fitness+-Plan. Front Squat bewusst nicht dabei (Langhantel vorne, LWS). ----
-  // hinge: Hüftbeuge-Übung, höchstens eine pro Workout | acc: Isolationsübung, ersetzt beim Würfeln keine Grundübung
+  // hinge: Hüftbeuge-Übung, höchstens eine pro Workout | acc: nur für Slots mit dem ersten Muster, ersetzt beim Würfeln keine Grundübung | solo: nie im Supersatz
   C('kbsumo','Sumo-Kreuzheben Kugelhantel','weight','SUMO_DEADLIFT',{pats:['hipext','hinge'],eq:['kettlebell'],lws:'mid',hinge:true,step:4,fullStep:true,w0:12,cap:24,note:'LWS: Obergrenze beachten, Rücken bleibt gerade.',how:'Breiter Stand, Zehen leicht nach außen, Kugelhantel zwischen den Füßen. Hüfte nach hinten und Knie nach außen, Brust bleibt oben, dann aus Beinen und Po aufstehen. Rücken bleibt gerade, oben nicht ins Hohlkreuz lehnen.'}),
   C('rotlunge','Ausfallschritt + Rotation am Kabel','weight','REVERSE_LUNGE',{pats:['single','balance'],eq:['cable'],lws:'mid',step:1,w0:5,cap:10,sets:2,reps:12,side:true,note:'Leicht bleiben, es geht um Kontrolle.',how:'Kabel auf Brusthöhe, Griff mit gestreckten Armen halten. Ein Bein zurück in den Ausfallschritt, Brustkorb langsam zum vorderen Bein drehen, zurück und aufstehen. Becken bleibt vorne, die Drehung kommt aus der Brustwirbelsäule.'}),
   C('lmrdl','Kreuzheben einbeinig Landmine','weight','SINGLE_LEG_BARBELL_ROMANIAN_DEADLIFTS',{pats:['balance','ham'],eq:['landmine'],lws:'mid',hinge:true,w0:20,cap:30,sets:2,reps:12,side:true,note:'kg = Stange (20) + Scheiben. LWS: Obergrenze beachten.',how:'Stangenende mit der Hand gegenüber dem Standbein greifen, Standbein leicht gebeugt. Hüfte nach hinten schieben, das freie Bein geht gestreckt mit, Becken bleibt waagerecht. Rücken gerade, nur so tief, wie es ohne Runden geht. Die geführte Stange hilft beim Gleichgewicht.'}),
   C('slext','Beinstrecker einbeinig','weight','MACHINE_SINGLE_LEG_QUAD_EXTENSION',{pats:['quad','knee'],eq:['machine'],acc:true,step:1,w0:7.5,sets:2,reps:15,rest:45,side:true,how:'Drehpunkt der Maschine auf Kniehöhe, Polster knapp über dem Fuß, Rücken ans Polster. Ein Bein strecken, oben 1 s halten, langsam zurück. Kein Schwung.'}),
   C('lyingcurl','Beinbeuger liegend','weight','LEG_CURL_GENERIC',{pats:['ham'],eq:['machine'],step:1,w0:10,reps:15,how:'Bauchlage, Knie knapp hinter der Polsterkante, Rolle knapp über der Ferse. Fersen zum Po ziehen, langsam zurück. Hüfte bleibt auf dem Polster, sonst geht es ins Hohlkreuz.'}),
   C('pullthru','Plank Pull Through','weight','PLANK_PULL_THROUGH',{pats:['antirot','antiext'],eq:['dumbbell'],step:2,w0:4,reps:16,rest:45,note:'Wdh. = beide Seiten zusammen.',how:'Hoher Stütz, Füße etwas breiter, Hantel neben einer Hand. Mit der anderen Hand unter dem Körper durchgreifen und die Hantel auf die andere Seite ziehen, dann wechseln. Hüfte bleibt ruhig und parallel zum Boden, kein Hohlkreuz. Leichter: Knie am Boden.'}),
+  // zweite Runde (Armin, 02.01.): nur, was es noch nicht gab. Doppelt und deshalb nicht dabei: Hip Hinge Langhantel, Split Squat, Wadenheben
+  C('kbthrust','Kniebeuge + Schulterdrücken Kugelhantel','weight','THRUSTER',{pats:['press_v','knee'],eq:['kettlebell'],lws:'mid',acc:true,solo:true,step:4,fullStep:true,w0:8,cap:12,sets:2,reps:10,side:true,note:'LWS: Obergrenze beachten, oben kein Hohlkreuz.',how:'Kugelhantel mit einer Hand an der Schulter halten, Ellbogen nah am Körper. In die Kniebeuge, aufstehen und die Hantel mit dem Schwung der Beine über Kopf drücken. Bauch und Po fest, Rippen unten, nicht nach hinten oder zur Seite lehnen.'}),
+  C('slthrust','Hip Thrust einbeinig an der Bank','weight','DUMBBELL_SINGLE_LEG_HIP_THRUST',{pats:['hipext'],eq:['kettlebell'],step:4,w0:4,sets:2,reps:12,side:true,how:'Schulterblätter auf die Bankkante, Gewicht auf die Hüfte, ein Fuß am Boden, das andere Knie angehoben. Hüfte heben, bis Knie, Hüfte und Schultern eine Linie bilden, 1 s halten, langsam senken. Kinn leicht zur Brust, der Po arbeitet, nicht der untere Rücken.'}),
+  C('kickback','Glute-Kickback am Kabel','weight','CABLE_KICKBACK',{pats:['hipext'],eq:['cable'],step:1,w0:5,sets:2,reps:15,rest:45,side:true,how:'Fußschlaufe am unteren Kabelzug, mit den Händen am Gerät abstützen, Oberkörper leicht vorgebeugt. Bein gestreckt nach hinten führen, 1 s halten, langsam zurück. Nur so weit, wie das Becken ruhig bleibt, kein Hohlkreuz.'}),
+  C('chop','Split Stance Chop Kugelhantel','weight','STANDING_ROTATIONAL_CHOP',{pats:['antirot'],eq:['kettlebell'],lws:'mid',step:4,fullStep:true,w0:4,cap:8,sets:2,reps:15,rest:45,side:true,note:'Leicht und langsam, kein Schwung.',how:'Schrittstellung, Kugelhantel mit beiden Händen. Kontrolliert schräg von der hinteren Hüfte zur vorderen Schulter führen und zurück. Brustkorb und Schultern drehen mit, das Becken bleibt ruhig, der untere Rücken verdreht sich nicht.'}),
 
   // ---- Dehnen zum Abschluss (Armin, 23.11.): Zeit pro Seite, alles im Liegen/Knien oder Stehen, keine Vorbeuge im Sitzen ----
   // Kein Strava-exercise_type: landet beim Upload nur als Text in der Beschreibung, nicht als Kraftsatz.
@@ -191,7 +196,7 @@ const regionOf=e=>REGION[(e.pats||[])[0]]||'';
 // passt das Paar? Nur Geräte/Stehen (keine Matte, kein Cardio, kein Dehnen), Kreuzheben immer allein,
 // höchstens eine Übung mit LWS-Last, verschiedene Regionen, nicht zweimal an der Stange hängen
 function pairScore(a,b){
-  const ok=e=>e&&e.id!=='cardio'&&e.id!=='dl'&&!e.stretch&&!isFloor(e.id)&&e.lws!=='high'&&regionOf(e);
+  const ok=e=>e&&e.id!=='cardio'&&e.id!=='dl'&&!e.solo&&!e.stretch&&!isFloor(e.id)&&e.lws!=='high'&&regionOf(e);
   if(!ok(a)||!ok(b)) return 0;
   if(a.lws!=='low'&&b.lws!=='low') return 0;
   const ra=regionOf(a), rb=regionOf(b);
@@ -297,6 +302,12 @@ function generate(S,focus,now){
       else{ w=3; const ago=(now-x.last)/DAY; if(ago<3) w=0.8; else if(ago<6) w=1.8; }  // Kürzliches darf ruhen
       return {e:x.e,w,isNew:x.isNew};
     });
+    // Waden-Slot am Beintag: Chancen je Muskelgruppe statt je Übung, sonst verdrängen die vielen Po-Übungen die Waden
+    if(slots[si].includes('calf')&&slots[si].length>1){
+      const grp=x=>slots[si].find(p=>x.e.pats.includes(p));
+      pool.forEach(x=>x.g=grp(x)); const n={}; pool.forEach(x=>n[x.g]=(n[x.g]||0)+1);
+      pool.forEach(x=>{ x.w*=(x.g==='calf'?2:1)/n[x.g]; });
+    }
     // Ganzkörper = Kreuzheben-Tag: der Hinge-Slot nimmt Kreuzheben, solange es erlaubt ist
     const dl=focus==='ganz'&&slots[si].includes('hinge')&&pool.find(x=>x.e.id==='dl');
     // prefer: Standardbesetzung eines Slots (Seitgang statt Maschine), Alternativen nur per Tauschen

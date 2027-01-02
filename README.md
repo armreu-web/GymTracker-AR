@@ -103,13 +103,18 @@ Statisches HTML/CSS/JS ohne Build-Schritt (`generator.js` = Katalog + Regeln), D
 
 ## Abwechslung aus Fitness+ (ab 0.14)
 
-- 6 neue Übungen im Katalog, der Generator streut sie in die passenden Schwerpunkte ein (weiter max. 3 neue pro Workout):
+- 10 neue Übungen im Katalog, der Generator streut sie in die passenden Schwerpunkte ein (weiter max. 3 neue pro Workout):
   - Sumo-Kreuzheben Kugelhantel: Beine & Hüfte (Start 12 kg, Obergrenze 24 kg, 4-kg-Stufen)
   - Ausfallschritt rückwärts mit Rotation am Kabel: Beine & Hüfte, Stabilität, Ganzkörper (Start 5 kg, Obergrenze 10 kg)
   - Kreuzheben einbeinig mit verankerter Langhantel: Beine & Hüfte, Stabilität (Start 20 kg = leere Stange, Obergrenze 30 kg)
   - Beinstrecker einbeinig, Beinbeuger liegend: Beine & Hüfte
   - Plank Pull Through: Rumpf-Slot in allen Schwerpunkten, dazu Anti-Rotation bei Stabilität
+  - Kniebeuge + Schulterdrücken Kugelhantel: Drück-Slot bei Rücken, Beine & Hüfte, Stabilität (Start 8 kg, Obergrenze 12 kg, nie im Supersatz)
+  - Hip Thrust einbeinig an der Bank, Glute-Kickback am Kabel: Beine & Hüfte
+  - Split Stance Chop Kugelhantel: Rumpf-Slot in allen Schwerpunkten, dazu Anti-Rotation bei Stabilität (Start 4 kg, Obergrenze 8 kg)
+- Waden behalten am Beintag ihren Anteil: der gemeinsame Slot würfelt nach Muskelgruppe statt nach Übung
+- Nicht aufgenommen, weil schon ähnlich vorhanden: Hip Hinge mit Langhantel, Split Squat mit verankerter Langhantel, Wadenheben am Gerät
 - Front Squat bewusst nicht aufgenommen (Langhantel vor dem Körper, LWS)
 - Höchstens eine Hüftbeuge-Übung (Kreuzheben-Varianten) pro generiertem Workout
 - Neu ausschließbar unter ⚙︎: Kugelhanteln, verankerte Langhantel
-- Strava-Typen: SUMO_DEADLIFT, REVERSE_LUNGE, SINGLE_LEG_BARBELL_ROMANIAN_DEADLIFTS, MACHINE_SINGLE_LEG_QUAD_EXTENSION, LEG_CURL_GENERIC, PLANK_PULL_THROUGH
+- Strava-Typen: SUMO_DEADLIFT, REVERSE_LUNGE, SINGLE_LEG_BARBELL_ROMANIAN_DEADLIFTS, MACHINE_SINGLE_LEG_QUAD_EXTENSION, LEG_CURL_GENERIC, PLANK_PULL_THROUGH, THRUSTER, DUMBBELL_SINGLE_LEG_HIP_THRUST, CABLE_KICKBACK, STANDING_ROTATIONAL_CHOP
